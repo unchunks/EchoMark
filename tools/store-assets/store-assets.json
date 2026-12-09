@@ -1,7 +1,7 @@
 {
   "text": {
-    "headline": { "font": null, "weight": 700, "size": 24, "color": "#FFFFFF" },
-    "caption": { "font": null, "weight": 400, "size": 12.5, "color": "#DBFFFFFF" }
+    "headline": { "font": "Noto Sans JP", "weight": 700, "size": 24, "color": "#FFFFFF" },
+    "caption": { "font": "Noto Sans JP", "weight": 400, "size": 12.5, "color": "#DBFFFFFF" }
   },
   "background": {
     "colors": ["#5A66C0", "#4A55A7", "#2B3683"],
@@ -14,8 +14,8 @@
   "app": {
     "design": "CLASSIC",
     "dark": false,
-    "font": null,
-    "boldFont": null
+    "font": "Noto Sans JP",
+    "boldFont": "Noto Sans JP Medium"
   },
   "featureGraphic": {
     "title": "EchoMark",
