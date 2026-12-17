@@ -34,27 +34,33 @@ internal object BookmarkListRequests {
     const val KEY_SEARCH_QUERY = "searchQuery"
 }
 
-/** 一覧のルート(開始画面) */
+/** ブックマーク一覧のタブのルート(開始画面は「新着」タブ。一覧はその上に積むタブ) */
 internal const val BOOKMARKS_ROUTE = "bookmarks"
 
-/** そのタグで絞り込んだ一覧へ戻る(タグ管理画面から)。一覧がバックスタックに無ければ何もしない */
-internal fun NavController.returnToBookmarkListWithTag(tagId: Long) {
-    val entry = runCatching { getBackStackEntry(BOOKMARKS_ROUTE) }.getOrNull() ?: return
-    entry.savedStateHandle[BookmarkListRequests.KEY_SELECT_TAG_ID] = tagId
-    popBackStack(BOOKMARKS_ROUTE, inclusive = false)
+/**
+ * ブックマーク一覧のタブを開き(積み重ねにあればそこまで戻り、無ければタブを切り替える)、一覧のエントリを返す。
+ * 開始画面が「新着」になったので、一覧が積み重ねにあるとは限らない
+ */
+private fun NavController.openBookmarkListEntry(): NavBackStackEntry? {
+    navigateToTopLevel(BOOKMARKS_ROUTE)
+    return runCatching { getBackStackEntry(BOOKMARKS_ROUTE) }.getOrNull()
 }
 
-/** 一覧まで戻り、追加シート・検索モードを開くよう伝える(ショートカット・ウィジェットから) */
+/** そのタグで絞り込んだ一覧へ戻る(タグ管理画面から) */
+internal fun NavController.returnToBookmarkListWithTag(tagId: Long) {
+    val entry = openBookmarkListEntry() ?: return
+    entry.savedStateHandle[BookmarkListRequests.KEY_SELECT_TAG_ID] = tagId
+}
+
+/** 一覧を開き、追加シート・検索モードを開くよう伝える(ショートカット・ウィジェットから) */
 internal fun NavController.openBookmarkListWith(action: ListLaunchAction) {
-    popBackStack(BOOKMARKS_ROUTE, inclusive = false)
-    val entry = runCatching { getBackStackEntry(BOOKMARKS_ROUTE) }.getOrNull() ?: return
+    val entry = openBookmarkListEntry() ?: return
     entry.savedStateHandle[BookmarkListRequests.KEY_LAUNCH_ACTION] = action.name
 }
 
-/** 一覧まで戻り、[query] で検索する(使い方の AI から) */
+/** 一覧を開き、[query] で検索する(使い方の AI から) */
 internal fun NavController.openBookmarkListWithSearch(query: String) {
-    popBackStack(BOOKMARKS_ROUTE, inclusive = false)
-    val entry = runCatching { getBackStackEntry(BOOKMARKS_ROUTE) }.getOrNull() ?: return
+    val entry = openBookmarkListEntry() ?: return
     entry.savedStateHandle[BookmarkListRequests.KEY_SEARCH_QUERY] = query
 }
 

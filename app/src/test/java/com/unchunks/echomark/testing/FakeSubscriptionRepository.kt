@@ -3,6 +3,7 @@ package com.unchunks.echomark.testing
 import com.unchunks.echomark.domain.repository.SubscriptionRepository
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.FeedFilter
+import com.unchunks.echomark.domain.subscription.InboxItem
 import com.unchunks.echomark.domain.subscription.QueryKind
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscribeOutcome
@@ -10,6 +11,7 @@ import com.unchunks.echomark.domain.subscription.Subscription
 import com.unchunks.echomark.domain.subscription.SubscriptionType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 /** 購読の画面のテスト用の仮の実装。通信せず、渡された結果をそのまま返す。 */
 class FakeSubscriptionRepository : SubscriptionRepository {
@@ -62,5 +64,32 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     override suspend fun checkNow(id: Long?): FeedCheckSummary {
         checked += id
         return checkSummary
+    }
+
+    /** 受信箱の新着。keep・dismiss で消え、restore で戻る */
+    val inbox = MutableStateFlow<List<InboxItem>>(emptyList())
+    val kept = mutableListOf<Long>()
+    val dismissed = mutableListOf<Long>()
+    private val dismissedItems = mutableMapOf<Long, InboxItem>()
+
+    override fun observeInbox(): Flow<List<InboxItem>> = inbox
+
+    override fun observeInboxCount(): Flow<Int> = inbox.map { it.size }
+
+    override suspend fun keep(ids: List<Long>): Int {
+        kept += ids
+        val before = inbox.value.size
+        inbox.value = inbox.value.filterNot { it.id in ids }
+        return before - inbox.value.size
+    }
+
+    override suspend fun dismiss(ids: List<Long>) {
+        dismissed += ids
+        inbox.value.filter { it.id in ids }.forEach { dismissedItems[it.id] = it }
+        inbox.value = inbox.value.filterNot { it.id in ids }
+    }
+
+    override suspend fun restore(ids: List<Long>) {
+        inbox.value = inbox.value + ids.mapNotNull { dismissedItems.remove(it) }
     }
 }

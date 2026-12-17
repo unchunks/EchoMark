@@ -427,6 +427,28 @@ val MIGRATION_32_33 = object : Migration(32, 33) {
 }
 
 /**
+ * v33 → v34: 購読の新着の受信箱(subscription_items)のテーブルを足す。空で始める。
+ * 購読の確認は、これまでのようにブックマークへ直に保存せず、ここへ入れる(利用者が「残す」とブックマークになる)。
+ * 購読(subscriptions)を消すと連鎖して消える。既存の購読・ブックマークはそのまま
+ */
+val MIGRATION_33_34 = object : Migration(33, 34) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // スキーマ JSON(34.json)の createSql と同じ
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `subscription_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`subscriptionId` INTEGER NOT NULL, `itemKey` TEXT NOT NULL, `url` TEXT NOT NULL, `title` TEXT, `summary` TEXT, " +
+                "`publishedAt` INTEGER, `fetchedAt` INTEGER NOT NULL, `state` TEXT NOT NULL, `stateChangedAt` INTEGER, " +
+                "FOREIGN KEY(`subscriptionId`) REFERENCES `subscriptions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_subscription_items_subscriptionId_itemKey` " +
+                "ON `subscription_items` (`subscriptionId`, `itemKey`)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_subscription_items_state_fetchedAt` ON `subscription_items` (`state`, `fetchedAt`)")
+    }
+}
+
+/**
  * アプリで使う正式なマイグレーション一覧。DatabaseModule とマイグレーションテストで共有する。
  * [OLDEST_MIGRATABLE_VERSION] から [AppDatabase.VERSION] までの各版から、ここにあるものだけで現在の版へ上がれること
  * (MigrationPathTest で確認している)。
@@ -436,7 +458,7 @@ val ALL_MIGRATIONS: Array<Migration> =
         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
         MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
         MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29,
-        MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33
+        MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34
     )
 
 /** 正式なマイグレーションでデータを保ったまま更新できる最も古い版。これより上げてはいけない(公開版の利用者のデータが消える)。 */

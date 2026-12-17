@@ -8,13 +8,13 @@ import com.unchunks.components.feed.FeedItem
 import com.unchunks.components.testing.TestDispatcherProvider
 import com.unchunks.echomark.data.local.AppDatabase
 import com.unchunks.echomark.data.local.dao.SubscriptionDao
+import com.unchunks.echomark.data.local.dao.SubscriptionItemDao
 import com.unchunks.echomark.data.local.entity.SubscriptionEntity
+import com.unchunks.echomark.data.local.entity.SubscriptionItemEntity
 import com.unchunks.echomark.di.NetworkModule
 import com.unchunks.echomark.domain.subscription.INITIAL_ITEMS_PER_FEED
 import com.unchunks.echomark.domain.subscription.MAX_NEW_ITEMS_PER_FEED
-import com.unchunks.echomark.domain.subscription.MAX_NEW_ITEMS_PER_RUN
 import com.unchunks.echomark.domain.subscription.SubscriptionType
-import com.unchunks.echomark.testing.FakeBookmarkRepository
 import com.unchunks.echomark.testing.FakeNetworkGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -42,7 +42,10 @@ class FeedCheckerTest {
     private lateinit var db: AppDatabase
     private lateinit var dao: SubscriptionDao
     private lateinit var server: MockWebServer
-    private lateinit var repository: FakeBookmarkRepository
+    private lateinit var itemDao: SubscriptionItemDao
+
+    /** これより後に受信箱へ入ったものを「今回届いたもの」として見る */
+    private var savedAfterId = 0L
     private lateinit var checker: FeedChecker
 
     private val hour = TimeUnit.HOURS.toMillis(1)
@@ -58,9 +61,9 @@ class FeedCheckerTest {
         dao = db.subscriptionDao()
         server = MockWebServer()
         server.start()
-        repository = FakeBookmarkRepository()
+        itemDao = db.subscriptionItemDao()
         val fetcher = echoMarkFeedFetcher(OkHttpClient(), TestDispatcherProvider(Dispatchers.Unconfined)) { true }
-        checker = FeedChecker(dao, fetcher) { repository }
+        checker = FeedChecker(dao, fetcher, itemDao)
     }
 
     @After
@@ -89,20 +92,29 @@ class FeedCheckerTest {
             )
         )
 
-    private fun savedUrls() = repository.importedLinks.map { it.url }
+    /** 受信箱に届いた記事(前回の [clearSaved] より後。入った順) */
+    private suspend fun savedItems() = itemDao.getAll().filter { it.id > savedAfterId }
+
+    private suspend fun savedUrls() = savedItems().map { it.url }
+
+    private suspend fun clearSaved() {
+        savedAfterId = itemDao.getAll().maxOfOrNull { it.id } ?: 0L
+    }
 
     @Test
-    fun 初めての確認では最新の数件だけ保存し_ほかは見たことにする() = runBlocking {
+    fun 初めての確認では最新の数件だけ受信箱に入れ_ほかは見たことにする() = runBlocking {
         val id = subscribe()
-        enqueueFeed(rss(items = (1..10).map { "p$it" to base + it * hour }))
+        val total = INITIAL_ITEMS_PER_FEED + 5
+        enqueueFeed(rss(items = (1..total).map { "p$it" to base + it * hour }))
 
         val summary = checker.checkAll(now = base + day)
 
         assertEquals(INITIAL_ITEMS_PER_FEED, summary.added)
         // 新しい順(日付の大きい順)
-        assertEquals(listOf("p10", "p9", "p8").map { "https://example.com/posts/$it" }, savedUrls())
+        assertEquals((total downTo 6).map { "https://example.com/posts/p$it" }, savedUrls())
+        assertTrue(savedItems().all { it.state == "NEW" && it.fetchedAt == base + day && it.subscriptionId == id })
         val row = dao.getById(id)!!
-        assertEquals(10, row.seenKeys.split('\n').size)
+        assertEquals(total, row.seenKeys.split('\n').size)
         assertEquals(base + day, row.lastSuccessAt)
         assertEquals("開発ブログ", row.title)
         assertEquals("https://example.com/", row.siteUrl)
@@ -114,7 +126,7 @@ class FeedCheckerTest {
         val id = subscribe()
         subscribe(path = "/other.xml")
         val offlineClient = NetworkModule.baseOkHttpClient(FakeNetworkGate(offline = true))
-        val offlineChecker = FeedChecker(dao, echoMarkFeedFetcher(offlineClient, TestDispatcherProvider(Dispatchers.Unconfined)) { true }) { repository }
+        val offlineChecker = FeedChecker(dao, echoMarkFeedFetcher(offlineClient, TestDispatcherProvider(Dispatchers.Unconfined)) { true }, itemDao)
 
         val summary = offlineChecker.checkAll(now = base + day)
 
@@ -129,7 +141,7 @@ class FeedCheckerTest {
         subscribe()
         enqueueFeed(rss(items = (1..5).map { "p$it" to base + it * hour }))
         checker.checkAll(now = base + day)
-        repository.importedLinks.clear()
+        clearSaved()
 
         enqueueFeed(rss(items = listOf("p7" to base + day + 2 * hour, "p6" to base + day + hour) + (1..5).map { "p$it" to base + it * hour }))
         val summary = checker.checkAll(now = base + 2 * day)
@@ -139,28 +151,67 @@ class FeedCheckerTest {
     }
 
     @Test
-    fun 利用者が削除した記事は次の確認で戻らない() = runBlocking {
+    fun 捨てた記事は次の確認で戻らない() = runBlocking {
         subscribe()
         val items = (1..5).map { "p$it" to base + it * hour }
         enqueueFeed(rss(items = items))
         checker.checkAll(now = base + day)
-        // 保存した3件をすべて削除した状態にする
-        repository.bookmarks.value = emptyList()
-        repository.importedLinks.clear()
+        // 届いたものをすべて捨てた状態にする
+        itemDao.setState(itemDao.getAll().map { it.id }, "DISMISSED", base + day)
+        clearSaved()
 
         enqueueFeed(rss(items = items))
         val summary = checker.checkAll(now = base + 2 * day)
 
         assertEquals(0, summary.added)
-        assertTrue(repository.importedLinks.isEmpty())
+        assertTrue(savedItems().isEmpty())
     }
+
+    @Test
+    fun 記事の説明も受信箱に入れる() = runBlocking {
+        subscribe()
+        enqueueFeed(
+            "<rss version=\"2.0\"><channel><title>t</title><item><title>記事</title><link>https://example.com/a</link>" +
+                "<description>&lt;p&gt;記事の説明&lt;/p&gt;</description></item></channel></rss>"
+        )
+
+        checker.checkAll(now = base + day)
+
+        val item = savedItems().single()
+        assertEquals("記事", item.title)
+        assertEquals("記事の説明", item.summary)
+    }
+
+    @Test
+    fun 古い受信箱の行は確認のたびに片付ける() = runBlocking {
+        val id = subscribe()
+        val now = base + 100 * day
+        itemDao.insertIgnore(
+            listOf(
+                item(id, "old-kept", fetchedAt = now - 40 * day, state = "KEPT", changedAt = now - 31 * day),
+                item(id, "recent-dismissed", fetchedAt = now - 40 * day, state = "DISMISSED", changedAt = now - day),
+                item(id, "old-new", fetchedAt = now - 61 * day, state = "NEW"),
+                item(id, "recent-new", fetchedAt = now - 59 * day, state = "NEW")
+            )
+        )
+        server.enqueue(MockResponse.Builder().code(304).build())
+
+        checker.checkAll(now = now, manual = true)
+
+        assertEquals(listOf("recent-dismissed", "recent-new"), itemDao.getAll().map { it.itemKey })
+    }
+
+    private fun item(subscriptionId: Long, key: String, fetchedAt: Long, state: String, changedAt: Long? = null) = SubscriptionItemEntity(
+        subscriptionId = subscriptionId, itemKey = key, url = "https://example.com/$key", title = key,
+        fetchedAt = fetchedAt, state = state, stateChangedAt = changedAt
+    )
 
     @Test
     fun 古い日付の見ていない記事は保存せず見たことにする() = runBlocking {
         val id = subscribe()
         enqueueFeed(rss(items = listOf("p1" to base + hour)))
         checker.checkAll(now = base + day)
-        repository.importedLinks.clear()
+        clearSaved()
 
         // フィードの ID が振り直されて、購読を始める前の古い記事が「新しい ID」で並んだ
         enqueueFeed(rss(items = listOf("new" to base + day + hour, "old1" to base - 30 * day, "old2" to base - 60 * day, "p1" to base + hour)))
@@ -177,7 +228,7 @@ class FeedCheckerTest {
         subscribe()
         enqueueFeed(rss(items = listOf("a" to null)))
         checker.checkAll(now = base + day)
-        repository.importedLinks.clear()
+        clearSaved()
 
         enqueueFeed(rss(items = listOf("b" to null, "a" to null)))
         val first = checker.checkAll(now = base + 2 * day)
@@ -190,12 +241,13 @@ class FeedCheckerTest {
     }
 
     @Test
-    fun 一つのフィードから一回に保存する数に上限がある_残りは次の確認に回る() = runBlocking {
+    fun 一つのフィードから一回に入れる数に上限がある_残りは次の確認に回る() = runBlocking {
         val id = subscribe()
         enqueueFeed(rss(items = listOf("seed" to base)))
         checker.checkAll(now = base + day)
-        repository.importedLinks.clear()
-        val burst = (1..25).map { "n$it" to base + day + it * hour }.reversed()
+        clearSaved()
+        val count = MAX_NEW_ITEMS_PER_FEED * 2 + 5
+        val burst = (1..count).map { "n$it" to base + day + it * 60_000L }.reversed()
 
         enqueueFeed(rss(items = burst + ("seed" to base)))
         assertEquals(MAX_NEW_ITEMS_PER_FEED, checker.checkAll(now = base + 2 * day).added)
@@ -204,13 +256,13 @@ class FeedCheckerTest {
         enqueueFeed(rss(items = burst + ("seed" to base)))
         assertEquals(5, checker.checkAll(now = base + 4 * day).added)
 
-        assertEquals(25, savedUrls().toSet().size)
+        assertEquals(count, savedUrls().toSet().size)
         assertNotNull(dao.getById(id))
     }
 
     @Test
-    fun 全体で一回に保存する数に上限がある_確認しなかったフィードは次に先に確認する() = runBlocking {
-        // 4 つのフィードに、それぞれ新着が 10 件ずつ
+    fun 全体で一回に入れる数に上限がある_確認しなかったフィードは次に先に確認する() = runBlocking {
+        // 4 つのフィードに、それぞれ新着が 10 件ずつ。全体の上限を 25 件にして確かめる
         val ids = (1..4).map { subscribe("/feed$it.xml") }
         // 前回確認した日時を変えて、確認の順番を決める(古いものが先)
         ids.forEachIndexed { index, id -> dao.recordSuccess(id, "f$index", null, base + index * hour, null, null, "seed$index") }
@@ -218,9 +270,9 @@ class FeedCheckerTest {
             enqueueFeed(rss("f$index", (1..10).map { "f$index-$it" to base + day + it * hour }))
         }
 
-        val summary = checker.checkAll(now = base + 2 * day)
+        val summary = checker.checkAll(maxNew = 25, now = base + 2 * day)
 
-        assertEquals(MAX_NEW_ITEMS_PER_RUN, summary.added)
+        assertEquals(25, summary.added)
         assertEquals(3, summary.checked)
         // 4 つ目のフィードは上限に達したので確認しなかった(取得もしていない)
         assertEquals(3, server.requestCount)
@@ -228,33 +280,16 @@ class FeedCheckerTest {
     }
 
     @Test
-    fun 保存するときは購読のタイトルとYouTubeのタグを付ける() = runBlocking {
-        subscribe()
-        subscribe("/yt.xml", SubscriptionType.YOUTUBE)
-        enqueueFeed(rss("ブログ A", listOf("a1" to base + hour)))
-        enqueueFeed(rss("チャンネル B", listOf("b1" to base + hour)))
+    fun 残すときのタグは購読の名前とYouTubeとサイトの名前() {
+        fun entity(type: SubscriptionType, title: String, feedUrl: String = "https://example.com/feed") =
+            SubscriptionEntity(type = type.name, feedUrl = feedUrl, title = title, createdAt = 0L)
 
-        checker.checkAll(now = base + day)
-
-        val byUrl = repository.importedLinks.associateBy { it.url }
-        assertEquals(listOf("ブログ A"), byUrl.getValue("https://example.com/posts/a1").tags)
-        assertEquals(listOf("チャンネル B", "YouTube"), byUrl.getValue("https://example.com/posts/b1").tags)
-        // 一覧の先頭に新着として出るよう、保存した日時は元の公開日時を引き継がない
-        assertTrue(repository.importedLinks.all { it.savedAt == null })
-        assertEquals(false, repository.importedFolderAsTag)
-    }
-
-    @Test
-    fun すべての新着は一回の保存にまとめる() = runBlocking {
-        subscribe("/a.xml")
-        subscribe("/b.xml")
-        enqueueFeed(rss("A", listOf("a1" to base + hour)))
-        enqueueFeed(rss("B", listOf("b1" to base + hour)))
-
-        checker.checkAll(now = base + day)
-
-        assertEquals(1, repository.importLinksCalls)
-        assertEquals(2, repository.importedLinks.size)
+        assertEquals(listOf("ブログ A"), FeedChecker.tagsFor(entity(SubscriptionType.RSS, " ブログ A ")))
+        assertEquals(listOf("チャンネル B", "YouTube"), FeedChecker.tagsFor(entity(SubscriptionType.YOUTUBE, "チャンネル B")))
+        assertEquals(
+            listOf("diffusion", "arXiv"),
+            FeedChecker.tagsFor(entity(SubscriptionType.PAPER, "diffusion", "https://export.arxiv.org/api/query?search_query=all%3Adiffusion"))
+        )
     }
 
     @Test
@@ -354,26 +389,6 @@ class FeedCheckerTest {
     }
 
     @Test
-    fun 保存に失敗したら見た記事の目印を更新せず_次の確認でもう一度保存する() = runBlocking {
-        val id = subscribe()
-        enqueueFeed(rss(items = (1..3).map { "p$it" to base + it * hour }))
-        repository.failImportLinks = IllegalStateException("保存できない")
-
-        val failed = checker.checkAll(now = base + day)
-
-        assertEquals(0, failed.added)
-        assertEquals(1, failed.failed)
-        val row = dao.getById(id)!!
-        assertEquals("", row.seenKeys)
-        assertNull(row.lastSuccessAt)
-        assertEquals(1, row.failureCount)
-
-        repository.failImportLinks = null
-        enqueueFeed(rss(items = (1..3).map { "p$it" to base + it * hour }))
-        assertEquals(3, checker.checkAll(now = base + 2 * day, manual = true).added)
-    }
-
-    @Test
     fun 見た記事の目印は上限の数までしか覚えない() {
         val seen = (1..FeedChecker.MAX_SEEN_KEYS + 100).joinToString("\n") { "old$it" }
         val subscription = SubscriptionEntity(type = "RSS", feedUrl = "https://example.com/f", title = "t", createdAt = 0L, seenKeys = seen, lastSuccessAt = 1L)
@@ -412,16 +427,15 @@ class FeedCheckerTest {
     }
 
     @Test
-    fun 論文の検索はキーワードをタイトルとタグのまま持ち_版を除いたURLで保存する() = runBlocking {
+    fun 論文の検索はキーワードをタイトルのまま持ち_版を除いたURLで受信箱に入れる() = runBlocking {
         val id = subscribePaper()
         enqueueFeed(arxivAtom((1..5).map { "2611.0000${it}v1" to base + it * hour }))
 
         val summary = checker.checkAll(now = base + day)
 
-        assertEquals(INITIAL_ITEMS_PER_FEED, summary.added)
-        assertEquals(listOf(5, 4, 3).map { "https://arxiv.org/abs/2611.0000$it" }, savedUrls())
-        assertEquals("Paper 2611.00005v1", repository.importedLinks.first().title)
-        assertEquals(listOf("diffusion robot"), repository.importedLinks.first().tags)
+        assertEquals(5, summary.added)
+        assertEquals((5 downTo 1).map { "https://arxiv.org/abs/2611.0000$it" }, savedUrls())
+        assertEquals("Paper 2611.00005v1", savedItems().first().title)
         val row = dao.getById(id)!!
         assertEquals("diffusion robot", row.title)
         assertEquals("https://arxiv.org/search/?query=diffusion+robot", row.siteUrl)
@@ -433,7 +447,7 @@ class FeedCheckerTest {
         subscribePaper()
         enqueueFeed(arxivAtom(listOf("2611.00001v1" to base + hour)))
         checker.checkAll(now = base + day)
-        repository.importedLinks.clear()
+        clearSaved()
 
         // 同じ論文の v2 と、新しい論文
         enqueueFeed(arxivAtom(listOf("2611.00002v1" to base + day + hour, "2611.00001v2" to base + hour)))
@@ -448,7 +462,7 @@ class FeedCheckerTest {
         subscribePaper()
         enqueueFeed(arxivAtom(listOf("2611.00001v1" to base + hour)))
         checker.checkAll(now = base + 10 * day)
-        repository.importedLinks.clear()
+        clearSaved()
 
         // 前回の確認(10日目)より5日前に投稿され、いま検索に出てきた論文。ふつうのフィードなら古いものとして見送る
         enqueueFeed(arxivAtom(listOf("2611.00009v1" to base + 5 * day, "2611.00001v1" to base + hour)))
@@ -471,7 +485,6 @@ class FeedCheckerTest {
 
         assertEquals(2, summary.added)
         assertEquals(listOf("https://doi.org/10.1101/2026.11.20.000002", "https://doi.org/10.1101/2026.11.19.000001"), savedUrls())
-        assertEquals(listOf("CRISPR"), repository.importedLinks.first().tags)
         assertEquals("CRISPR", dao.getById(id)!!.title)
     }
 
@@ -497,7 +510,7 @@ class FeedCheckerTest {
     }
 
     @Test
-    fun キーワード検索の購読もタイトルを書き換えずキーワードのタグを付ける() = runBlocking {
+    fun キーワード検索の購読もタイトルを書き換えない() = runBlocking {
         val id = dao.insertIgnore(
             SubscriptionEntity(
                 type = SubscriptionType.SEARCH.name, feedUrl = server.url("/q/x").toString(), title = "生成AI", createdAt = base
@@ -514,7 +527,6 @@ class FeedCheckerTest {
 
         assertEquals(1, summary.added)
         assertEquals(listOf("https://blog.example.jp/entry/1"), savedUrls())
-        assertEquals(listOf("生成AI"), repository.importedLinks.single().tags)
         val row = dao.getById(id)!!
         assertEquals("生成AI", row.title)
         assertNull(row.siteUrl)
@@ -562,7 +574,7 @@ class FeedCheckerTest {
         val id = subscribeFiltered(exclude = listOf("広告"))
         enqueueFeed(rssWithTitles(listOf("a" to "記事"), newest = base + hour))
         checker.checkAll(now = base + day)
-        repository.importedLinks.clear()
+        clearSaved()
 
         val second = rssWithTitles(listOf("c" to "広告のお知らせ", "b" to "新しい記事", "a" to "記事"), newest = base + day + 2 * hour)
         enqueueFeed(second)
@@ -574,7 +586,7 @@ class FeedCheckerTest {
 
         // 絞り込みを外しても、外れたものはさかのぼって保存しない
         dao.setFilter(id, "", "")
-        repository.importedLinks.clear()
+        clearSaved()
         enqueueFeed(second)
         assertEquals(0, checker.checkAll(now = base + 3 * day).added)
     }

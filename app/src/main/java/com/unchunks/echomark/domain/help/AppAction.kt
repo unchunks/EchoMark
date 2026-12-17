@@ -84,6 +84,8 @@ enum class ProcessingOption(val title: String) {
 
 /** 使い方の AI から開ける画面。名前は画面の題名・メニューの名前と同じにする */
 enum class AppScreen(val title: String) {
+    INBOX("新着"),
+    SUBSCRIPTIONS("購読の追加と管理"),
     BOOKMARKS("ブックマーク"),
     ADD_BOOKMARK("ブックマークを追加"),
     UNREAD("未読のブックマーク"),

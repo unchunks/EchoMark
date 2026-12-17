@@ -10,11 +10,17 @@ import com.unchunks.components.feed.FeedResponse
 import com.unchunks.components.feed.ParsedFeed
 import com.unchunks.echomark.data.feed.FeedChecker
 import com.unchunks.echomark.data.local.dao.SubscriptionDao
+import com.unchunks.echomark.data.local.dao.SubscriptionItemDao
 import com.unchunks.echomark.data.local.entity.SubscriptionEntity
+import com.unchunks.echomark.data.local.entity.SubscriptionItemEntity
 import com.unchunks.echomark.data.search.SearchFeeds
+import com.unchunks.components.bookmarkfile.ImportedLink
+import com.unchunks.echomark.domain.repository.BookmarkRepository
 import com.unchunks.echomark.domain.repository.SubscriptionRepository
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.FeedFilter
+import com.unchunks.echomark.domain.subscription.InboxItem
+import com.unchunks.echomark.domain.subscription.InboxState
 import com.unchunks.echomark.domain.subscription.MAX_SUBSCRIPTIONS
 import com.unchunks.echomark.domain.subscription.QueryKind
 import com.unchunks.echomark.domain.subscription.SearchSource
@@ -22,7 +28,9 @@ import com.unchunks.echomark.domain.subscription.SubscribeOutcome
 import com.unchunks.echomark.domain.subscription.Subscription
 import com.unchunks.echomark.domain.subscription.SubscriptionType
 import kotlinx.coroutines.CancellationException
+import dagger.Lazy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -35,6 +43,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
     private val dao: SubscriptionDao,
     private val fetcher: FeedFetcher,
     private val checker: FeedChecker,
+    private val itemDao: SubscriptionItemDao,
+    private val bookmarkRepository: Lazy<BookmarkRepository>,
     private val dispatcherProvider: DispatcherProvider
 ) : SubscriptionRepository {
 
@@ -148,6 +158,36 @@ class SubscriptionRepositoryImpl @Inject constructor(
     override suspend fun checkNow(id: Long?): FeedCheckSummary = withContext(dispatcherProvider.io) {
         if (id == null) checker.checkAll(manual = true) else checker.checkOne(id)
     }
+
+    override fun observeInbox(): Flow<List<InboxItem>> =
+        combine(itemDao.observeNew(), dao.observeAll()) { items, subscriptions ->
+            val byId = subscriptions.associateBy { it.id }
+            items.mapNotNull { item -> byId[item.subscriptionId]?.let { item.toDomain(it) } }
+        }.flowOn(dispatcherProvider.io)
+
+    override fun observeInboxCount(): Flow<Int> = itemDao.observeNewCount().flowOn(dispatcherProvider.io)
+
+    override suspend fun keep(ids: List<Long>): Int = withContext(dispatcherProvider.io) {
+        val items = ids.mapNotNull { itemDao.getById(it) }.filter { it.state == InboxState.NEW.name }
+        if (items.isEmpty()) return@withContext 0
+        val subscriptions = items.map { it.subscriptionId }.distinct().mapNotNull { dao.getById(it) }.associateBy { it.id }
+        val links = items.mapNotNull { item ->
+            val subscription = subscriptions[item.subscriptionId] ?: return@mapNotNull null
+            ImportedLink(url = item.url, title = item.title, tags = FeedChecker.tagsFor(subscription))
+        }
+        // 保存してから状態を変える(保存に失敗したら受信箱に残り、もう一度押せる)
+        val added = bookmarkRepository.get().importLinks(links, folderAsTag = false).added
+        itemDao.setState(items.map { it.id }, InboxState.KEPT.name, System.currentTimeMillis())
+        added
+    }
+
+    override suspend fun dismiss(ids: List<Long>) = withContext(dispatcherProvider.io) {
+        itemDao.setState(ids, InboxState.DISMISSED.name, System.currentTimeMillis())
+    }
+
+    override suspend fun restore(ids: List<Long>) = withContext(dispatcherProvider.io) {
+        itemDao.setState(ids, InboxState.NEW.name, System.currentTimeMillis())
+    }
 }
 
 internal fun SubscriptionEntity.toDomain(): Subscription = Subscription(
@@ -164,3 +204,19 @@ internal fun SubscriptionEntity.toDomain(): Subscription = Subscription(
     lastError = lastError,
     filter = FeedFilter(FeedFilter.decode(includeWords), FeedFilter.decode(excludeWords))
 )
+
+internal fun SubscriptionItemEntity.toDomain(subscription: SubscriptionEntity): InboxItem {
+    val type = SubscriptionType.entries.firstOrNull { it.name == subscription.type } ?: SubscriptionType.RSS
+    return InboxItem(
+        id = id,
+        subscriptionId = subscriptionId,
+        subscriptionTitle = subscription.title,
+        subscriptionType = type,
+        source = if (type.isSearch) SearchSource.ofFeedUrl(subscription.feedUrl) else null,
+        url = url,
+        title = title,
+        summary = summary,
+        publishedAt = publishedAt,
+        fetchedAt = fetchedAt
+    )
+}

@@ -60,7 +60,7 @@ class SubscriptionRepositoryImplTest {
     }
 
     private fun repositoryWith(fetcher: FeedFetcher) =
-        SubscriptionRepositoryImpl(dao, fetcher, FeedChecker(dao, fetcher) { bookmarks }, dispatchers)
+        SubscriptionRepositoryImpl(dao, fetcher, FeedChecker(dao, fetcher, db.subscriptionItemDao()), db.subscriptionItemDao(), { bookmarks }, dispatchers)
 
     @After
     fun tearDown() {
@@ -199,7 +199,7 @@ class SubscriptionRepositoryImplTest {
     }
 
     @Test
-    fun いま確認すると新着を保存する() = runBlocking {
+    fun いま確認すると新着が受信箱に届く_残すとブックマークになる() = runBlocking {
         server.enqueue(feedResponse())
         val id = (repository.subscribe(server.url("/feed.xml").toString()) as SubscribeOutcome.Added).id
         server.enqueue(feedResponse())
@@ -207,7 +207,52 @@ class SubscriptionRepositoryImplTest {
         val summary = repository.checkNow(id)
 
         assertEquals(1, summary.added)
+        // 確認しただけではブックマークにしない
+        assertTrue(bookmarks.importedLinks.isEmpty())
+        val inbox = repository.observeInbox().first()
+        assertEquals(listOf("https://example.com/1"), inbox.map { it.url })
+        assertEquals("開発ブログ", inbox.single().subscriptionTitle)
+        assertEquals(1, repository.observeInboxCount().first())
+
+        assertEquals(1, repository.keep(listOf(inbox.single().id)))
+
         assertEquals(listOf("https://example.com/1"), bookmarks.importedLinks.map { it.url })
+        assertEquals(listOf("開発ブログ"), bookmarks.importedLinks.single().tags)
+        assertEquals(false, bookmarks.importedFolderAsTag)
+        assertTrue(repository.observeInbox().first().isEmpty())
+        // 2回押しても二重に保存しない
+        assertEquals(0, repository.keep(listOf(inbox.single().id)))
+        assertEquals(1, bookmarks.importedLinks.size)
+    }
+
+    @Test
+    fun 捨てると受信箱から消え_元に戻せる() = runBlocking {
+        server.enqueue(feedResponse())
+        val id = (repository.subscribe(server.url("/feed.xml").toString()) as SubscribeOutcome.Added).id
+        server.enqueue(feedResponse())
+        repository.checkNow(id)
+        val itemId = repository.observeInbox().first().single().id
+
+        repository.dismiss(listOf(itemId))
+        assertTrue(repository.observeInbox().first().isEmpty())
+        assertEquals(0, repository.observeInboxCount().first())
+
+        repository.restore(listOf(itemId))
+        assertEquals(listOf(itemId), repository.observeInbox().first().map { it.id })
+        assertTrue(bookmarks.importedLinks.isEmpty())
+    }
+
+    @Test
+    fun 購読をやめると受信箱の新着も消える() = runBlocking {
+        server.enqueue(feedResponse())
+        val id = (repository.subscribe(server.url("/feed.xml").toString()) as SubscribeOutcome.Added).id
+        server.enqueue(feedResponse())
+        repository.checkNow(id)
+
+        repository.remove(id)
+
+        assertTrue(repository.observeInbox().first().isEmpty())
+        assertTrue(db.subscriptionItemDao().getAll().isEmpty())
     }
 
     @Test
@@ -227,12 +272,14 @@ class SubscriptionRepositoryImplTest {
     }
 
     @Test
-    fun いま確認するは呼び出し元のスレッドではなく背景で動く() = runBlocking {
+    fun 残すのは呼び出し元のスレッドではなく背景で動く() = runBlocking {
         server.enqueue(feedResponse())
         val id = (repository.subscribe(server.url("/feed.xml").toString()) as SubscribeOutcome.Added).id
         server.enqueue(feedResponse())
+        repository.checkNow(id)
+        val itemId = repository.observeInbox().first().single().id
         var importThread: String? = null
-        // フィードを読んだあとの保存がどのスレッドで動いたか(読むのも同じスレッド)
+        // 残したときの保存がどのスレッドで動いたか
         val recording = object : BookmarkRepository by bookmarks {
             override suspend fun importLinks(
                 links: List<ImportedLink>,
@@ -248,10 +295,11 @@ class SubscriptionRepositoryImplTest {
         try {
             val provider = TestDispatcherProvider(background)
             val fetcher = echoMarkFeedFetcher(OkHttpClient(), provider) { true }
-            val onBackground = SubscriptionRepositoryImpl(dao, fetcher, FeedChecker(dao, fetcher) { recording }, provider)
+            val itemDao = db.subscriptionItemDao()
+            val onBackground = SubscriptionRepositoryImpl(dao, fetcher, FeedChecker(dao, fetcher, itemDao), itemDao, { recording }, provider)
 
             // 画面からは viewModelScope(メインスレッド)で呼ばれる。ここでは呼び出し元のテストのスレッドがその代わり
-            onBackground.checkNow(id)
+            onBackground.keep(listOf(itemId))
         } finally {
             background.close()
         }

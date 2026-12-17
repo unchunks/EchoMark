@@ -70,14 +70,14 @@ sealed interface SubscribeOutcome {
  */
 data class FeedCheckSummary(val checked: Int = 0, val failed: Int = 0, val added: Int = 0)
 
-/** 1回の確認で、すべてのフィードを合わせて新しく保存する記事・動画の上限(流れ込みすぎて処理があふれないように) */
-const val MAX_NEW_ITEMS_PER_RUN = 30
+/** 1回の確認で、すべてのフィードを合わせて受信箱に入れる上限(受信箱に入れるだけで要約はしないが、一度に増えすぎないように) */
+const val MAX_NEW_ITEMS_PER_RUN = 200
 
-/** 1つのフィードから、1回の確認で新しく保存する記事・動画の上限 */
-const val MAX_NEW_ITEMS_PER_FEED = 10
+/** 1つのフィードから、1回の確認で受信箱に入れる上限(超えた分は次の確認に回る) */
+const val MAX_NEW_ITEMS_PER_FEED = 30
 
-/** 購読を追加して最初に確認するとき、保存する最新の記事・動画の数(それより古いものは「見た」ことにする) */
-const val INITIAL_ITEMS_PER_FEED = 3
+/** 購読を追加して最初に確認するとき、受信箱に入れる最新の記事・動画の数(それより古いものは「見た」ことにする) */
+const val INITIAL_ITEMS_PER_FEED = 10
 
 /** 購読できるフィードの数の上限 */
 const val MAX_SUBSCRIPTIONS = 100

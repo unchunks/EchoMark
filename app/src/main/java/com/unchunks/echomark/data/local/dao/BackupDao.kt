@@ -543,6 +543,9 @@ abstract class BackupDao {
     @Query("DELETE FROM bookmark_notes")
     abstract suspend fun deleteAllNotes()
 
+    @Query("DELETE FROM subscription_items")
+    abstract suspend fun deleteAllSubscriptionItems()
+
     @Query("DELETE FROM subscriptions")
     abstract suspend fun deleteAllSubscriptions()
 
@@ -568,6 +571,7 @@ abstract class BackupDao {
         // スマートフォルダは、消えたタグ・ブックマークを前提にした条件なので、いっしょに消す
         deleteAllSmartFolders()
         // 購読も利用者のデータなので、いっしょに消す(確認の状態も含めて)
+        deleteAllSubscriptionItems()
         deleteAllSubscriptions()
     }
 }

@@ -1057,4 +1057,40 @@ class MigrationTest {
         }
         connection.close()
     }
+
+    @Test
+    fun migrate33To34_addsEmptyInboxThatFollowsSubscriptions() {
+        helper.createDatabase(33).apply {
+            execSQL(
+                "INSERT INTO subscriptions (id, type, feedUrl, title, createdAt, enabled, failureCount, seenKeys, includeWords, excludeWords) " +
+                    "VALUES (1, 'RSS', 'https://example.com/feed', 'ブログ', 5, 1, 0, 'a', '', '')"
+            )
+            close()
+        }
+
+        // スキーマ v34 と一致するか(テーブル・外部キー・索引)も検証される
+        val connection = helper.runMigrationsAndValidate(34, listOf(MIGRATION_33_34))
+
+        connection.prepare("SELECT COUNT(*) FROM subscription_items").use { stmt ->
+            stmt.step()
+            assertEquals(0L, stmt.getLong(0))
+        }
+        // 既存の購読はそのまま
+        connection.prepare("SELECT title, seenKeys FROM subscriptions WHERE id = 1").use { stmt ->
+            assertTrue(stmt.step())
+            assertEquals("ブログ", stmt.getText(0))
+            assertEquals("a", stmt.getText(1))
+        }
+        // 同じ購読の同じ記事は1行だけ
+        connection.execSQL(
+            "INSERT INTO subscription_items (subscriptionId, itemKey, url, fetchedAt, state) VALUES (1, 'k', 'https://example.com/a', 10, 'NEW')"
+        )
+        val twice = runCatching {
+            connection.execSQL(
+                "INSERT INTO subscription_items (subscriptionId, itemKey, url, fetchedAt, state) VALUES (1, 'k', 'https://example.com/a', 11, 'NEW')"
+            )
+        }
+        assertTrue(twice.isFailure)
+        connection.close()
+    }
 }
