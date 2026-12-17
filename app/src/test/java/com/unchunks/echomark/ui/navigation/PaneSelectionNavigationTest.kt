@@ -21,7 +21,8 @@ import org.junit.runner.RunWith
 
 /**
  * 2 画面表示になったとき、一覧の上にルートで開いていた詳細・会話を右側のペインへ移すこと([moveDetailRouteIntoPane])。
- * 一覧から開いたものだけを移し、チャットの引用など別の画面から開いた詳細は戻る先を変えないよう、そのままにする。
+ * 一覧から開いたもの・通知やウィジェットから開いたもの(開始画面の「新着」のすぐ上)を移し、
+ * チャットの引用など別の画面から開いた詳細は戻る先を変えないよう、そのままにする。
  */
 @RunWith(AndroidJUnit4::class)
 class PaneSelectionNavigationTest {
@@ -36,7 +37,8 @@ class PaneSelectionNavigationTest {
             val controller = rememberNavController()
             navController = controller
             // 本番の NavHost と同じルート構成(画面の中身だけ置き換える)
-            NavHost(navController = controller, startDestination = BOOKMARKS_ROUTE) {
+            NavHost(navController = controller, startDestination = INBOX_ROUTE) {
+                composable(INBOX_ROUTE) { Text("新着") }
                 composable(BOOKMARKS_ROUTE) { Text("一覧") }
                 composable(CHAT_ROUTE) { Text("会話一覧") }
                 composable(CHAT_NEW_ROUTE) { Text("新しいチャット") }
@@ -64,15 +66,32 @@ class PaneSelectionNavigationTest {
     @Test
     fun 一覧から開いた詳細は右側のペインへ移る() {
         setContent()
+        act { navigateToTopLevel(BOOKMARKS_ROUTE) }
         act { navigate(Routes.bookmarkDetail(5)) }
 
         var moved = false
         act { moved = moveDetailRouteIntoPane() }
 
         assertTrue(moved)
-        assertEquals(listOf(BOOKMARKS_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, BOOKMARKS_ROUTE), routes)
         val handle = navController.getBackStackEntry(BOOKMARKS_ROUTE).savedStateHandle
         assertEquals(5L, handle.get<Long>(PaneSelection.KEY_BOOKMARK_ID))
+    }
+
+    @Test
+    fun 通知やウィジェットから開いた詳細は_ブックマークのタブを開いて右側のペインへ移る() {
+        setContent()
+        // 通知・ウィジェットのディープリンクで開いたときと同じ積み重ね(開始画面の「新着」のすぐ上に詳細)
+        act { navigate(Routes.bookmarkDetail(9)) }
+
+        var moved = false
+        act { moved = moveDetailRouteIntoPane() }
+
+        assertTrue(moved)
+        assertEquals(listOf(INBOX_ROUTE, BOOKMARKS_ROUTE), routes)
+        assertEquals(BOOKMARKS_ROUTE, selectedTopLevelRoute(navController.currentDestination?.route) { navController.isInBackStack(it) })
+        val handle = navController.getBackStackEntry(BOOKMARKS_ROUTE).savedStateHandle
+        assertEquals(9L, handle.get<Long>(PaneSelection.KEY_BOOKMARK_ID))
     }
 
     @Test
@@ -83,7 +102,7 @@ class PaneSelectionNavigationTest {
 
         act { moveDetailRouteIntoPane() }
 
-        assertEquals(listOf(BOOKMARKS_ROUTE, CHAT_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, CHAT_ROUTE), routes)
         val handle = navController.getBackStackEntry(CHAT_ROUTE).savedStateHandle
         assertEquals(ChatPaneSession.conversation(7), handle.get<String>(PaneSelection.KEY_CHAT_SESSION))
         assertEquals(7L, handle.get<Long>(PaneSelection.KEY_CHAT_CONVERSATION_ID))
@@ -100,7 +119,7 @@ class PaneSelectionNavigationTest {
         var moved = true
         act { moved = moveDetailRouteIntoPane() }
         assertFalse(moved)
-        assertEquals(listOf(BOOKMARKS_ROUTE, CHAT_ROUTE, CHAT_CONVERSATION_ROUTE, Routes.BOOKMARK_DETAIL), routes)
+        assertEquals(listOf(INBOX_ROUTE, CHAT_ROUTE, CHAT_CONVERSATION_ROUTE, Routes.BOOKMARK_DETAIL), routes)
 
         act { popBackStack(CHAT_ROUTE, inclusive = false) }
         act { navigate(CHAT_NEW_ROUTE) }

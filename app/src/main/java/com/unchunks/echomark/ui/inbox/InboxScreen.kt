@@ -49,9 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -63,14 +60,16 @@ import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscriptionType
 import com.unchunks.echomark.ui.common.extractDomain
 import com.unchunks.echomark.ui.common.openUrl
+import com.unchunks.echomark.ui.components.EmptyState
 import com.unchunks.echomark.ui.design.DesignCard
-import com.unchunks.echomark.ui.design.EchoMarkButton
 import com.unchunks.echomark.ui.design.EchoMarkFilterChip
 import com.unchunks.echomark.ui.design.EchoMarkOutlinedButton
 import com.unchunks.echomark.ui.design.EchoMarkTonalButton
 import com.unchunks.echomark.ui.design.EchoMarkTopAppBar
+import com.unchunks.echomark.ui.navigation.LocalBottomBarOverlap
 import com.unchunks.echomark.ui.navigation.bottomBarAwareContentInsets
 import com.unchunks.echomark.ui.navigation.centeredMaxWidth
+import com.unchunks.echomark.ui.navigation.withoutBottomBarOverlap
 
 /**
  * 「新着」タブ(アプリを開いて最初の画面)。購読で届いた記事・動画・論文を並べ、残す(ブックマークにする)か捨てるかを決める。
@@ -155,24 +154,31 @@ fun InboxContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                // ガラスのボトムバーに覆われる分は、ここでは空けずに一覧の contentPadding で空ける(中身がバーの裏を通るように)
+                .padding(innerPadding.withoutBottomBarOverlap())
                 .consumeWindowInsets(innerPadding)
         ) {
+            // 空の状態はバーに覆われない所に置く
+            val emptyModifier = Modifier.padding(bottom = LocalBottomBarOverlap.current)
             when {
                 !state.loaded -> Unit
-                !state.hasSubscriptions -> EmptyMessage(
+                !state.hasSubscriptions -> EmptyState(
+                    icon = Icons.Outlined.Inbox,
                     title = "まだ何も購読していません",
-                    body = "ブログ・YouTube のチャンネル、論文・ニュース・技術記事のキーワード、GitHub のリリースを購読すると、" +
+                    modifier = emptyModifier,
+                    description = "ブログ・YouTube のチャンネル、論文・ニュース・技術記事のキーワード、GitHub のリリースを購読すると、" +
                         "新しいものがここに届きます。残したものはブックマークになり、AI が要約します。",
-                    buttonLabel = "購読を追加する",
-                    onClick = actions.onOpenSubscriptions
+                    actionLabel = "購読を追加する",
+                    onAction = actions.onOpenSubscriptions
                 )
-                state.items.isEmpty() -> EmptyMessage(
+                state.items.isEmpty() -> EmptyState(
+                    icon = Icons.Outlined.Inbox,
                     title = "新着はありません",
-                    body = "購読の新着は毎晩確認します。右上の更新ボタンで、いますぐ確認することもできます。",
-                    buttonLabel = "いま確認する",
-                    onClick = actions.onCheckNow,
-                    enabled = !state.checking
+                    modifier = emptyModifier,
+                    description = "購読の新着は毎晩確認します。右上の更新ボタンで、いますぐ確認することもできます。",
+                    actionLabel = "いま確認する",
+                    onAction = actions.onCheckNow,
+                    actionEnabled = !state.checking
                 )
                 else -> InboxList(state, actions, nowMillis)
             }
@@ -184,7 +190,7 @@ fun InboxContent(
 private fun InboxList(state: InboxUiState, actions: InboxActions, nowMillis: Long) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().centeredMaxWidth(INBOX_MAX_WIDTH),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + LocalBottomBarOverlap.current),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (state.chips.size > 1) {
@@ -264,25 +270,6 @@ private fun InboxCard(item: InboxItem, nowMillis: Long, actions: InboxActions) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun EmptyMessage(title: String, body: String, buttonLabel: String, onClick: () -> Unit, enabled: Boolean = true) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(Icons.Outlined.Inbox, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-        Text(
-            body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        EchoMarkButton(onClick = onClick, enabled = enabled) { Text(buttonLabel) }
     }
 }
 
