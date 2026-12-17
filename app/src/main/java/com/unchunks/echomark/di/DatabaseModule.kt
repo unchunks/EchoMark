@@ -22,6 +22,7 @@ import com.unchunks.echomark.data.local.dao.FactCheckDao
 import com.unchunks.echomark.data.local.dao.OfflineVideoDao
 import com.unchunks.echomark.data.local.dao.SmartFolderDao
 import com.unchunks.echomark.data.local.dao.SubscriptionDao
+import com.unchunks.echomark.data.local.dao.SubscriptionItemDao
 import com.unchunks.echomark.data.local.dao.TagDao
 import com.unchunks.components.securestorage.KeystoreSecretCipher
 import com.unchunks.components.dbencryption.DatabaseEncryptionMigrator
@@ -114,6 +115,11 @@ object DatabaseModule {
     @Provides
     fun provideCategoryDao(database: AppDatabase): CategoryDao {
         return database.categoryDao()
+    }
+
+    @Provides
+    fun provideSubscriptionItemDao(database: AppDatabase): SubscriptionItemDao {
+        return database.subscriptionItemDao()
     }
 
     @Provides

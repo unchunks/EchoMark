@@ -133,15 +133,15 @@ class SubscriptionViewModel @Inject constructor(
     internal companion object {
         fun addedMessage(title: String, summary: FeedCheckSummary, isSearch: Boolean = false): String = when {
             summary.failed > 0 -> "「$title」を購読しました。最新の記事は、あとで確認します"
-            summary.added > 0 -> "「$title」を購読しました。最新の ${summary.added} 件を保存しました。これからの新着は毎晩確認します"
+            summary.added > 0 -> "「$title」を購読しました。最新の ${summary.added} 件が「新着」に届きました。これからの新着は毎晩確認します"
             isSearch -> "「$title」を購読しました。いま当てはまるものはありませんでした。これからの新着は毎晩確認します"
             else -> "「$title」を購読しました。これからの新着は毎晩確認します"
         }
 
         fun checkedMessage(summary: FeedCheckSummary): String = when {
             summary.checked == 0 -> "確認するフィードがありません"
-            summary.added > 0 && summary.failed > 0 -> "${summary.added} 件を保存しました(${summary.failed} 件のフィードは確認できませんでした)"
-            summary.added > 0 -> "${summary.added} 件の新着を保存しました"
+            summary.added > 0 && summary.failed > 0 -> "${summary.added} 件の新着が届きました(${summary.failed} 件のフィードは確認できませんでした)"
+            summary.added > 0 -> "${summary.added} 件の新着が届きました"
             summary.failed > 0 -> "${summary.failed} 件のフィードを確認できませんでした"
             else -> "新着はありませんでした"
         }

@@ -47,7 +47,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.unchunks.echomark.ui.navigation.bottomBarAwareContentInsets
 import com.unchunks.echomark.ui.importer.LinkImportDialog
 import com.unchunks.echomark.ui.importer.LinkImportViewModel
-import com.unchunks.echomark.ui.subscription.SubscriptionsSheet
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.window.core.layout.WindowSizeClass
 import com.unchunks.components.composeui.MessageSnackbarEffect
@@ -150,6 +149,7 @@ internal fun SettingsScreen(
     onOpenProcessingQueue: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
     onOpenOfflineVideos: () -> Unit = {},
+    onOpenSubscriptions: () -> Unit = {},
     layout: AdaptiveLayout = currentAdaptiveLayout(),
     viewModel: SettingsViewModel = hiltViewModel(),
     importViewModel: LinkImportViewModel = hiltViewModel()
@@ -215,8 +215,6 @@ internal fun SettingsScreen(
         if (uri != null) importViewModel.onFilePicked(uri.toString())
     }
     val importState by importViewModel.state.collectAsState()
-    var showSubscriptions by rememberSaveable { mutableStateOf(false) }
-    if (showSubscriptions) SubscriptionsSheet(onDismiss = { showSubscriptions = false })
     LinkImportDialog(
         state = importState,
         onFolderAsTagChange = importViewModel::setFolderAsTag,
@@ -272,7 +270,7 @@ internal fun SettingsScreen(
             onExportBackupWithFiles = { archiveExportLauncher.launch("echomark-backup-${LocalDate.now()}.zip") },
             onImportBackup = { importLauncher.launch(arrayOf(BACKUP_MIME_TYPE, BACKUP_ARCHIVE_MIME_TYPE, "text/plain", "application/octet-stream")) },
             onImportFromServices = { linkImportLauncher.launch(arrayOf("*/*")) },
-            onOpenSubscriptions = { showSubscriptions = true },
+            onOpenSubscriptions = onOpenSubscriptions,
             onDeleteAllData = viewModel::deleteAllData,
             onDataResultDismissed = viewModel::onDataResultDismissed,
             onRestoreBackupSettings = viewModel::restoreBackupSettings,

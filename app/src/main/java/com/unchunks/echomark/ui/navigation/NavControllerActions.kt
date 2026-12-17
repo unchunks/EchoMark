@@ -54,7 +54,7 @@ internal fun NavController.navigateToTopLevel(route: String) {
 }
 
 /**
- * 起動直後に [target] の画面を開く。一覧の上に積んで開くので、戻ると一覧に戻る
+ * 起動直後に [target] の画面を開く。開始画面(「新着」)の上に積んで開くので、戻ると「新着」に戻る
  * (チャット・AI 設定はそれぞれのタブを経由する)。URL を追加・検索は一覧そのものの上でシート・検索モードを開く。
  */
 internal fun NavController.openLaunchTarget(target: LaunchTarget) {
@@ -82,6 +82,8 @@ internal fun NavController.openFromAppHelp(action: AppAction) {
     when (action) {
         is AppAction.Search -> openBookmarkListWithSearch(action.query)
         is AppAction.Open -> when (action.screen) {
+            AppScreen.INBOX -> navigateToTopLevel(INBOX_ROUTE)
+            AppScreen.SUBSCRIPTIONS -> navigate(Routes.SUBSCRIPTIONS)
             AppScreen.BOOKMARKS -> navigateToTopLevel(BOOKMARKS_ROUTE)
             AppScreen.ADD_BOOKMARK -> openBookmarkListWith(ListLaunchAction.ADD_BOOKMARK)
             AppScreen.UNREAD -> openBookmarkListWith(ListLaunchAction.UNREAD)

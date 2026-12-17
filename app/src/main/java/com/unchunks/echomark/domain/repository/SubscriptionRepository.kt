@@ -1,6 +1,7 @@
 package com.unchunks.echomark.domain.repository
 
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
+import com.unchunks.echomark.domain.subscription.InboxItem
 import com.unchunks.echomark.domain.subscription.QueryKind
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscribeOutcome
@@ -40,4 +41,24 @@ interface SubscriptionRepository {
      * 夜間の確認と違い、充電中・Wi-Fi の設定は見ない(利用者が自分で押したため)。
      */
     suspend fun checkNow(id: Long? = null): FeedCheckSummary
+
+    // ---- 「新着」の受信箱 ----
+
+    /** 受信箱の新着(まだ残す・捨てるを決めていないもの。新しく届いた順) */
+    fun observeInbox(): Flow<List<InboxItem>>
+
+    /** 受信箱の新着の数(タブのバッジ) */
+    fun observeInboxCount(): Flow<Int>
+
+    /**
+     * 新着を残す(ブックマークとして保存し、いつもどおりページの取得と要約に回す)。タグは購読の名前とサイトの名前。
+     * 同じ URL が保存済みなら新しくは保存しない。新しく保存した件数を返す
+     */
+    suspend fun keep(ids: List<Long>): Int
+
+    /** 新着を捨てる(受信箱から消す。同じ記事は次の確認でも戻ってこない) */
+    suspend fun dismiss(ids: List<Long>)
+
+    /** 捨てた新着を受信箱に戻す(「元に戻す」) */
+    suspend fun restore(ids: List<Long>)
 }

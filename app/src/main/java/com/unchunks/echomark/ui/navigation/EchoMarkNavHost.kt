@@ -22,6 +22,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.unchunks.echomark.ui.discover.ResourceFinderScreen
+import com.unchunks.echomark.ui.inbox.InboxScreen
+import com.unchunks.echomark.ui.subscription.SubscriptionsScreen
 import com.unchunks.echomark.ui.categories.CategoryManagementScreen
 import com.unchunks.echomark.ui.tags.TagManagementScreen
 import com.unchunks.echomark.ui.chat.ChatScreen
@@ -127,13 +129,24 @@ fun EchoMarkNavHost(
     ) { contentModifier ->
         NavHost(
             navController = navController,
-            startDestination = TopLevelDestination.BOOKMARKS.route,
+            startDestination = TopLevelDestination.INBOX.route,
             modifier = contentModifier,
             enterTransition = fadeEnter,
             exitTransition = fadeExit,
             popEnterTransition = fadeEnter,
             popExitTransition = fadeExit
         ) {
+            // 「新着」タブ(開始画面)。購読で届いたものを残す・捨てる。右上から購読の追加と管理を開く
+            composable(TopLevelDestination.INBOX.route) {
+                InboxScreen(onOpenSubscriptions = dropUnlessResumed { navController.navigate(Routes.SUBSCRIPTIONS) })
+            }
+            composable(
+                route = Routes.SUBSCRIPTIONS,
+                enterTransition = subScreenEnter,
+                popExitTransition = subScreenPopExit
+            ) {
+                SubscriptionsScreen(onBack = navController.popBackAction())
+            }
             composable(TopLevelDestination.BOOKMARKS.route) { entry ->
                 BookmarkListDetailDestination(
                     entry = entry,
@@ -404,6 +417,7 @@ fun EchoMarkNavHost(
                     onOpenProcessingQueue = { navController.navigate(Routes.PROCESSING_QUEUE) },
                     onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
                     onOpenOfflineVideos = { navController.navigate(Routes.OFFLINE_VIDEOS) },
+                    onOpenSubscriptions = { navController.navigate(Routes.SUBSCRIPTIONS) },
                     layout = layout
                 )
             }

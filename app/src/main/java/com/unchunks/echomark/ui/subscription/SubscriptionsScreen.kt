@@ -5,6 +5,7 @@ import com.unchunks.echomark.ui.design.designSegmentShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FilterList
@@ -39,10 +41,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -62,7 +63,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.MAX_NEW_ITEMS_PER_FEED
-import com.unchunks.echomark.domain.subscription.MAX_NEW_ITEMS_PER_RUN
 import com.unchunks.echomark.domain.subscription.QueryKind
 import com.unchunks.echomark.domain.subscription.SearchGroup
 import com.unchunks.echomark.domain.subscription.SearchSource
@@ -74,18 +74,27 @@ import com.unchunks.echomark.ui.design.EchoMarkButton
 import com.unchunks.echomark.ui.design.EchoMarkFilterChip
 import com.unchunks.echomark.ui.design.EchoMarkOutlinedButton
 import com.unchunks.echomark.ui.design.EchoMarkSwitch
-import com.unchunks.echomark.ui.design.EchoMarkModalBottomSheet
+import com.unchunks.echomark.ui.design.EchoMarkTopAppBar
 
-/** 購読するフィードの管理シート。設定から開く。 */
+/** 購読の追加と管理の画面。「新着」タブの右上と、設定の「購読」から開く。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SubscriptionsSheet(onDismiss: () -> Unit, viewModel: SubscriptionViewModel = hiltViewModel()) {
+fun SubscriptionsScreen(onBack: () -> Unit, viewModel: SubscriptionViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
-    EchoMarkModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
+    Scaffold(
+        topBar = {
+            EchoMarkTopAppBar(
+                title = { Text("購読の追加と管理") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "戻る")
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
         SubscriptionsContent(
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
             state = state,
             onAdd = viewModel::add,
             onAddSearch = viewModel::addSearch,
@@ -126,20 +135,14 @@ fun SubscriptionsContent(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "購読",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() }
-        )
-        Text(
             text = "ブログや YouTube のチャンネルの新着、キーワード・タグに当てはまる新しい論文・ニュース・技術記事、" +
-                "GitHub のリリースを、ブックマークとして自動で保存します。" +
+                "GitHub のリリースが「新着」タブに届きます。残したものはブックマークになり、ページを取得して要約します。" +
                 "新着は毎晩(設定の夜間の時刻に)確認し、「充電中だけ」「Wi-Fi など従量課金でない接続のときだけ」の設定を守ります。" +
-                "1回に保存するのは全体で最大 $MAX_NEW_ITEMS_PER_RUN 件(1つのフィードから $MAX_NEW_ITEMS_PER_FEED 件まで)で、" +
-                "保存したものは1件ずつ順番にページを取得して要約します。",
+                "1回に届くのは1つの購読から最大 $MAX_NEW_ITEMS_PER_FEED 件までで、超えた分は次の確認で届きます。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

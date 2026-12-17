@@ -2,6 +2,9 @@ package com.unchunks.echomark.ui.navigation
 
 /** 画面遷移で共有するルート定義。 */
 object Routes {
+    /** 購読の追加と管理(「新着」タブの右上・設定の「購読」から開くサブ画面) */
+    const val SUBSCRIPTIONS = "subscriptions"
+
     /** 設定タブ内の AI 設定サブ画面。"settings/..." なのでボトムバーは設定タブが選択状態になる。 */
     const val AI_SETTINGS = "settings/ai"
 

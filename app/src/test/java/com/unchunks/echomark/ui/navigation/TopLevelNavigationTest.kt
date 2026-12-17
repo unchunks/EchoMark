@@ -30,7 +30,8 @@ class TopLevelNavigationTest {
             val controller = rememberNavController()
             navController = controller
             // 本番の NavHost と同じルート構成(画面の中身だけ置き換える)
-            NavHost(navController = controller, startDestination = BOOKMARKS_ROUTE) {
+            NavHost(navController = controller, startDestination = INBOX_ROUTE) {
+                composable(INBOX_ROUTE) { Text("新着") }
                 composable(BOOKMARKS_ROUTE) { Text("一覧") }
                 composable(CHAT_ROUTE) { Text("会話一覧") }
                 composable(CHAT_NEW_ROUTE) { Text("新しいチャット") }
@@ -59,12 +60,12 @@ class TopLevelNavigationTest {
         assertEquals(SETTINGS_ROUTE, navController.currentDestination?.route)
 
         act { navigateToTopLevel(BOOKMARKS_ROUTE) }
-        assertEquals(listOf(BOOKMARKS_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, BOOKMARKS_ROUTE), routes)
 
         // 2回目以降も一覧のまま
         act { navigateToTopLevel(SETTINGS_ROUTE) }
         act { navigateToTopLevel(BOOKMARKS_ROUTE) }
-        assertEquals(listOf(BOOKMARKS_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, BOOKMARKS_ROUTE), routes)
     }
 
     @Test
@@ -72,13 +73,13 @@ class TopLevelNavigationTest {
         setContent()
         act { openLaunchTarget(LaunchTarget.NEW_CHAT) }
         act { navigateToTopLevel(BOOKMARKS_ROUTE) }
-        assertEquals(listOf(BOOKMARKS_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, BOOKMARKS_ROUTE), routes)
     }
 
     @Test
     fun タブを順に切り替えても毎回そのタブが開く() {
         setContent()
-        listOf(SETTINGS_ROUTE, BOOKMARKS_ROUTE, CHAT_ROUTE, BOOKMARKS_ROUTE, SETTINGS_ROUTE, CHAT_ROUTE, BOOKMARKS_ROUTE)
+        listOf(SETTINGS_ROUTE, BOOKMARKS_ROUTE, CHAT_ROUTE, INBOX_ROUTE, BOOKMARKS_ROUTE, SETTINGS_ROUTE, INBOX_ROUTE, CHAT_ROUTE, BOOKMARKS_ROUTE)
             .forEach { route ->
                 act { navigateToTopLevel(route) }
                 assertEquals(route, navController.currentDestination?.route)
@@ -91,17 +92,17 @@ class TopLevelNavigationTest {
         act { navigateToTopLevel(CHAT_ROUTE) }
         act { navigate(CHAT_NEW_ROUTE) }
         act { navigateToTopLevel(BOOKMARKS_ROUTE) }
-        assertEquals(listOf(BOOKMARKS_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, BOOKMARKS_ROUTE), routes)
 
         act { navigateToTopLevel(CHAT_ROUTE) }
-        assertEquals(listOf(BOOKMARKS_ROUTE, CHAT_ROUTE, CHAT_NEW_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, CHAT_ROUTE, CHAT_NEW_ROUTE), routes)
     }
 
     @Test
     fun ブックマークタブを表示中にもう一度押しても一覧のまま() {
         setContent()
         act { navigateToTopLevel(BOOKMARKS_ROUTE) }
-        assertEquals(listOf(BOOKMARKS_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, BOOKMARKS_ROUTE), routes)
     }
 
     @Test
@@ -109,12 +110,12 @@ class TopLevelNavigationTest {
         setContent()
         act { openLaunchTarget(LaunchTarget.AI_SETTINGS) }
         act { navigateToTopLevel(SETTINGS_ROUTE) }
-        assertEquals(listOf(BOOKMARKS_ROUTE, SETTINGS_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, SETTINGS_ROUTE), routes)
 
         act { navigateToTopLevel(CHAT_ROUTE) }
         act { navigate(CHAT_NEW_ROUTE) }
         act { navigateToTopLevel(CHAT_ROUTE) }
-        assertEquals(listOf(BOOKMARKS_ROUTE, CHAT_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, CHAT_ROUTE), routes)
     }
 
     @Test
@@ -139,7 +140,7 @@ class TopLevelNavigationTest {
         assertEquals(EXPLORE_ROUTE, selectedRoute())
 
         act { navigateToTopLevel(EXPLORE_ROUTE) }
-        assertEquals(listOf(BOOKMARKS_ROUTE, EXPLORE_ROUTE), routes)
+        assertEquals(listOf(INBOX_ROUTE, EXPLORE_ROUTE), routes)
 
         // ほかのタブへ移って戻ると、見つけるタブが開く
         act { navigateToTopLevel(CHAT_ROUTE) }
@@ -149,10 +150,10 @@ class TopLevelNavigationTest {
 
     @Test
     fun 詳細のようにどのタブからも開く画面は_開いたタブに属する() {
-        val inChatTab = setOf(BOOKMARKS_ROUTE, CHAT_ROUTE, "chat/1")
+        val inChatTab = setOf(INBOX_ROUTE, CHAT_ROUTE, "chat/1")
         assertEquals(CHAT_ROUTE, selectedTopLevelRoute(Routes.BOOKMARK_DETAIL) { it in inChatTab })
 
-        val inBookmarksTab = setOf(BOOKMARKS_ROUTE)
+        val inBookmarksTab = setOf(INBOX_ROUTE, BOOKMARKS_ROUTE)
         assertEquals(BOOKMARKS_ROUTE, selectedTopLevelRoute(Routes.BOOKMARK_DETAIL) { it in inBookmarksTab })
         assertEquals(BOOKMARKS_ROUTE, selectedTopLevelRoute(Routes.TAGS) { it in inBookmarksTab })
         assertEquals(SETTINGS_ROUTE, selectedTopLevelRoute(Routes.ONBOARDING) { it in inBookmarksTab })
@@ -167,5 +168,34 @@ class TopLevelNavigationTest {
     private companion object {
         const val CHAT_ROUTE = "chat"
         const val SETTINGS_ROUTE = "settings"
+    }
+
+    @Test
+    fun 起動時は新着のタブ_新着のタブを押すと上に積んだ画面を閉じる() {
+        setContent()
+        assertEquals(listOf(INBOX_ROUTE), routes)
+        assertEquals(INBOX_ROUTE, selectedRoute())
+
+        act { navigateToTopLevel(BOOKMARKS_ROUTE) }
+        act { navigateToTopLevel(INBOX_ROUTE) }
+        assertEquals(listOf(INBOX_ROUTE), routes)
+        // 新着の上に積んだサブ画面(購読の管理など)は新着のタブに属する
+        assertEquals(INBOX_ROUTE, selectedTopLevelRoute("subscriptions") { it == INBOX_ROUTE })
+    }
+
+    @Test
+    fun ショートカットの追加と検索は_新着の上にブックマークのタブを開いて伝える() {
+        setContent()
+        act { openLaunchTarget(LaunchTarget.ADD_BOOKMARK) }
+
+        assertEquals(listOf(INBOX_ROUTE, BOOKMARKS_ROUTE), routes)
+        val handle = navController.getBackStackEntry(BOOKMARKS_ROUTE).savedStateHandle
+        assertEquals("ADD_BOOKMARK", handle.get<String>(BookmarkListRequests.KEY_LAUNCH_ACTION))
+
+        // チャットのタブにいても、一覧のタブへ移って検索する
+        act { navigateToTopLevel(CHAT_ROUTE) }
+        act { openBookmarkListWithSearch("kotlin") }
+        assertEquals(BOOKMARKS_ROUTE, navController.currentDestination?.route)
+        assertEquals("kotlin", navController.getBackStackEntry(BOOKMARKS_ROUTE).savedStateHandle.get<String>(BookmarkListRequests.KEY_SEARCH_QUERY))
     }
 }

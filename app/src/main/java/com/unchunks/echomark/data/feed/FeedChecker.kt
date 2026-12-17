@@ -10,18 +10,18 @@ import com.unchunks.components.feed.FeedResponse
 import com.unchunks.components.feed.ParsedFeed
 import com.unchunks.components.web.isOfflineModeBlock
 import com.unchunks.echomark.data.local.dao.SubscriptionDao
+import com.unchunks.echomark.data.local.dao.SubscriptionItemDao
 import com.unchunks.echomark.data.local.entity.SubscriptionEntity
+import com.unchunks.echomark.data.local.entity.SubscriptionItemEntity
 import com.unchunks.echomark.data.search.SearchFeeds
-import com.unchunks.components.bookmarkfile.ImportedLink
-import com.unchunks.echomark.domain.repository.BookmarkRepository
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.INITIAL_ITEMS_PER_FEED
+import com.unchunks.echomark.domain.subscription.InboxState
 import com.unchunks.echomark.domain.subscription.MAX_NEW_ITEMS_PER_FEED
 import com.unchunks.echomark.domain.subscription.MAX_NEW_ITEMS_PER_RUN
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscriptionType
-import dagger.Lazy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import timber.log.Timber
@@ -30,25 +30,25 @@ import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
 /**
- * 購読しているフィードを確認して、新しい記事・動画をブックマークとして保存する(#78)。
+ * 購読しているフィードを確認して、新しい記事・動画を「新着」の受信箱(subscription_items)に入れる(#78)。
+ * ブックマークにするのは、利用者が受信箱で「残す」と決めたとき([com.unchunks.echomark.data.subscription.SubscriptionRepositoryImpl.keep])。
  *
  * - 新しいかどうかは「見た記事の目印」([SubscriptionEntity.seenKeys])で決める。削除した記事が、次の確認で戻ってこない
- * - 初めて確認するときは、最新の [INITIAL_ITEMS_PER_FEED] 件だけ保存し、ほかは「見た」ことにする(昔の記事を一度に流し込まない)
+ * - 初めて確認するときは、最新の [INITIAL_ITEMS_PER_FEED] 件だけ受信箱に入れ、ほかは「見た」ことにする(昔の記事を一度に流し込まない)
  * - 1つのフィードから [MAX_NEW_ITEMS_PER_FEED] 件、全体で [MAX_NEW_ITEMS_PER_RUN] 件まで。超えた分は保存せず(「見た」ことにもせず)、次の確認に回る
  * - フィードの ID が変わって古い記事が新しく見えたときに流れ込まないよう、日付が分かる記事は、購読を始めた日・前回確認できた日より
  *   [GRACE_MILLIS] 以上前のものを保存せずに「見た」ことにする
- * - 保存は [BookmarkRepository.importLinks] で1回にまとめて行う。ページの取得と要約は、一括の再処理と同じ1本の順番の列で1件ずつ行う
- *   (記事ごとの急ぎの処理は積まない)。夜間にまとめて処理する設定なら、処理待ちのまま夜を待つ
+ * - 受信箱に入れるだけなので、ページの取得と要約はしない(残したものだけ、ブックマークとしていつもの処理に回る)
  * - 続けて失敗しているフィードは、[BACKOFF_FAILURES] 回を超えたら [BACKOFF_MILLIS] ごとにしか確認しない(手動の確認は除く)
  * - サイトの検索の購読([SubscriptionType.PAPER]・[SubscriptionType.SEARCH])は、タイトル(キーワードなど)を取得した内容で書き換えない。
  *   タグはキーワードなどとサイトの名前。検索に出てくるのが遅れるので、新着とみなす日付の余裕を [SEARCH_GRACE_MILLIS] に広げる
- * - 絞り込み([SubscriptionEntity.includeWords]・[SubscriptionEntity.excludeWords])で外れた記事は保存せず「見た」ことにする
+ * - 絞り込み([SubscriptionEntity.includeWords]・[SubscriptionEntity.excludeWords])はタイトルと説明・要旨で決め、外れた記事は入れずに「見た」ことにする
  * - arXiv・GDELT は短い間に続けて問い合わせると断られるので、同じサイトへの問い合わせは [SearchSource.requestSpacingMillis] ずつ空ける
  */
 class FeedChecker @Inject constructor(
     private val subscriptionDao: SubscriptionDao,
     private val fetcher: FeedFetcher,
-    private val bookmarkRepository: Lazy<BookmarkRepository>
+    private val itemDao: SubscriptionItemDao
 ) {
 
     /** 有効なすべてのフィードを確認する。[maxNew] は全体で新しく保存する記事の上限。[manual] は利用者が押した確認(失敗の間引きをしない) */
@@ -136,20 +136,22 @@ class FeedChecker @Inject constructor(
             }
         }
 
-        // 保存は全部のフィード分を1回にまとめる(順番の列に1回だけ積む)。保存に失敗したら、見た記事の目印を更新せず次に回す
-        val links = pending.flatMap { p -> p.plan.toSave.map { toLink(it, p) } }
-        var added = 0
-        if (links.isNotEmpty()) {
-            try {
-                added = bookmarkRepository.get().importLinks(links, folderAsTag = false).added
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "新着の保存に失敗")
-                pending.forEach { subscriptionDao.recordFailure(it.subscription.id, now, "新着を保存できませんでした") }
-                return FeedCheckSummary(checked = checked, failed = failed + pending.size, added = 0)
+        // 新着は受信箱に入れる(ブックマークにするのは利用者が「残す」と決めたとき)。同じ購読の同じ記事は入れない
+        val items = pending.flatMap { p ->
+            p.plan.toSave.map { item ->
+                SubscriptionItemEntity(
+                    subscriptionId = p.subscription.id,
+                    itemKey = item.key,
+                    url = item.url,
+                    title = item.title,
+                    summary = item.summary,
+                    publishedAt = item.publishedAt,
+                    fetchedAt = now,
+                    state = InboxState.NEW.name
+                )
             }
         }
+        val added = if (items.isEmpty()) 0 else itemDao.insertIgnore(items).count { it != -1L }
         for (p in pending) {
             subscriptionDao.recordSuccess(
                 id = p.subscription.id,
@@ -161,6 +163,8 @@ class FeedChecker @Inject constructor(
                 seenKeys = p.plan.seenKeys
             )
         }
+        // 受信箱が古い行でふくらまないよう、確認のたびに片付ける
+        itemDao.deleteOld(before = now - HANDLED_ITEM_RETENTION_MILLIS, newBefore = now - NEW_ITEM_RETENTION_MILLIS)
         return FeedCheckSummary(checked = checked, failed = failed, added = added)
     }
 
@@ -169,19 +173,6 @@ class FeedChecker @Inject constructor(
         if (!subscription.isSearch) return FeedParser.parse(bytes, charsetName, finalUrl)
         val feed = FeedParser.parse(bytes, charsetName, finalUrl) ?: return SearchFeeds.parseEuropePmc(bytes)
         return feed.copy(items = SearchFeeds.normalizeArxivItems(feed.items))
-    }
-
-    private fun toLink(item: FeedItem, pending: Pending): ImportedLink {
-        val feedTag = tagOf(pending.title.ifBlank { pending.subscription.title })
-        val tags = buildList {
-            if (feedTag.isNotEmpty()) add(feedTag)
-            if (pending.subscription.type == SubscriptionType.YOUTUBE.name) add("YouTube")
-            if (pending.subscription.isSearch) {
-                SearchSource.ofFeedUrl(pending.subscription.feedUrl)?.let { add(it.tag) }
-            }
-        }
-        // 保存した日時は今(新着として一覧の先頭に出す)。記事の公開日時は使わない
-        return ImportedLink(url = item.url, title = item.title, tags = tags)
     }
 
     private fun isBackedOff(subscription: SubscriptionEntity, now: Long): Boolean =
@@ -201,6 +192,23 @@ class FeedChecker @Inject constructor(
          * 同じものは見た記事の目印で二重に保存しない
          */
         val SEARCH_GRACE_MILLIS: Long = TimeUnit.DAYS.toMillis(14)
+
+        /** 残した・捨てた新着を受信箱の表から消すまでの日数(同じ記事が戻ってこないのは見た記事の目印による) */
+        val HANDLED_ITEM_RETENTION_MILLIS: Long = TimeUnit.DAYS.toMillis(30)
+
+        /** 手を付けていない新着を受信箱から消すまでの日数 */
+        val NEW_ITEM_RETENTION_MILLIS: Long = TimeUnit.DAYS.toMillis(60)
+
+        /**
+         * 新着を残してブックマークにするときに付けるタグ。購読の名前(キーワード・フィードのタイトル)と、
+         * YouTube なら「YouTube」、サイトの検索ならサイトの名前
+         */
+        internal fun tagsFor(subscription: SubscriptionEntity): List<String> = buildList {
+            val feedTag = tagOf(subscription.title)
+            if (feedTag.isNotEmpty()) add(feedTag)
+            if (subscription.type == SubscriptionType.YOUTUBE.name) add("YouTube")
+            if (subscription.isSearch) SearchSource.ofFeedUrl(subscription.feedUrl)?.let { add(it.tag) }
+        }
 
         /** 続けて失敗したら間引きを始める回数 */
         const val BACKOFF_FAILURES = 5
@@ -230,6 +238,9 @@ class FeedChecker @Inject constructor(
         /** フィードのタイトルからタグの名前を作る(前後の空白を除き、長すぎるものは切る) */
         internal fun tagOf(title: String): String = title.trim().take(MAX_TAG_CHARS).trim()
 
+        /** 絞り込みに使う文(タイトルと説明・要旨) */
+        private fun textOf(item: FeedItem): String = listOfNotNull(item.title, item.summary).joinToString("\n")
+
         /**
          * 取得した [items] のうち、新しく保存するものと、確認後の見た記事の目印を決める。
          * [limit] はこのフィードで新しく保存する最大数。
@@ -247,14 +258,14 @@ class FeedChecker @Inject constructor(
             val toSave: List<FeedItem>
             val skipped: List<FeedItem>
             if (firstCheck) {
-                toSave = sorted.filter { filter.accepts(it.title) }.take(minOf(INITIAL_ITEMS_PER_FEED, limit))
+                toSave = sorted.filter { filter.accepts(textOf(it)) }.take(minOf(INITIAL_ITEMS_PER_FEED, limit))
                 // 初めての確認では、保存しなかった分も含め、いま載っているものは全部「見た」ことにする
                 skipped = sorted - toSave.toSet()
             } else {
                 val grace = if (subscription.isSearch) SEARCH_GRACE_MILLIS else GRACE_MILLIS
                 val watermark = maxOf(subscription.createdAt, subscription.lastSuccessAt ?: 0L) - grace
                 val unseen = sorted.filter { it.key !in seenSet }
-                val (accepted, rejected) = unseen.partition { filter.accepts(it.title) }
+                val (accepted, rejected) = unseen.partition { filter.accepts(textOf(it)) }
                 val fresh = accepted.filter { item -> item.publishedAt.let { it == null || it >= watermark } }
                 toSave = fresh.take(limit)
                 // 古い日付の記事・絞り込みで外れた記事は保存せず「見た」ことにする。上限で保存しなかった新着は、次の確認に回すので「見た」にしない

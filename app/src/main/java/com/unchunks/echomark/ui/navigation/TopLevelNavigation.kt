@@ -4,10 +4,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavController
@@ -21,11 +23,17 @@ internal enum class TopLevelDestination(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    BOOKMARKS(BOOKMARKS_ROUTE, "ブックマーク", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks),
+    /** 開始画面。購読で届いた新着(このアプリの中心) */
+    INBOX(INBOX_ROUTE, "新着", Icons.Filled.Inbox, Icons.Outlined.Inbox),
+    // タブが5つになり「ブックマーク」では2行に折り返すので、タブの名前は短くする(画面の題名は「ブックマーク」のまま)
+    BOOKMARKS(BOOKMARKS_ROUTE, "保存済み", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks),
     CHAT(CHAT_ROUTE, "チャット", Icons.Filled.Forum, Icons.Outlined.Forum),
     EXPLORE(EXPLORE_ROUTE, "見つける", Icons.Filled.Explore, Icons.Outlined.Explore),
     SETTINGS("settings", "設定", Icons.Filled.Settings, Icons.Outlined.Settings)
 }
+
+/** 「新着」タブ(購読で届いた新着の受信箱。開始画面) */
+internal const val INBOX_ROUTE = "inbox"
 
 /** 「見つける」タブ(読む・ふり返る、資料を探す、分析、コレクション、タグ、重複、リンク切れへの入口) */
 internal const val EXPLORE_ROUTE = "explore"
@@ -52,9 +60,9 @@ internal fun selectedTopLevelRoute(currentRoute: String?, isInBackStack: (String
         .firstOrNull { currentRoute == it.route || currentRoute.startsWith(it.route + "/") }
         ?.let { return it.route }
     return TopLevelDestination.entries
-        .filter { it != TopLevelDestination.BOOKMARKS }
+        .filter { it != TopLevelDestination.INBOX }
         .firstOrNull { isInBackStack(it.route) }?.route
-        ?: TopLevelDestination.BOOKMARKS.route
+        ?: TopLevelDestination.INBOX.route
 }
 
 /** [route] の画面が積み重ねにあるか */
