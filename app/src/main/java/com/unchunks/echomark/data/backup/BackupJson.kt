@@ -30,6 +30,7 @@ import com.unchunks.echomark.domain.bookmark.model.NoteText
 import com.unchunks.echomark.domain.bookmark.model.ReadState
 import com.unchunks.echomark.domain.bookmark.model.SmartFolderNames
 import com.unchunks.echomark.domain.subscription.FeedFilter
+import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.bookmark.model.TagMatch
 import com.unchunks.echomark.domain.model.ChatTemplate
 import com.unchunks.echomark.domain.model.TagNames
@@ -169,7 +170,7 @@ class BackupFormatException(message: String, cause: Throwable? = null) : Excepti
  *   "tagAliases": [ {alias, tagId} ], "removedTags": [ {bookmarkId, tagKey, tagName, removedAt} ],
  *   "categories": [ {name, description, createdAt} ],
  *   "smartFolders": [ {name, filter, tagNames, tagMatch, categories, types, period と readState と sortOrder は無ければ省略, createdAt} ],
- *   "subscriptions": [ {type("RSS" / "YOUTUBE" / "PAPER" / "SEARCH"), feedUrl, title, siteUrl は無ければ省略, createdAt, enabled, includeWords・excludeWords は空なら省略} ],
+ *   "subscriptions": [ {type("RSS" / "YOUTUBE" / "PAPER" / "SEARCH"), feedUrl, title, siteUrl は無ければ省略, createdAt, enabled, includeWords・excludeWords は空なら省略, relevanceLevel はオフなら省略} ],
  *   "notes": [ {bookmarkId, text, quote は無ければ省略, createdAt, updatedAt} ],
  *   "collections": [ {name, description は無ければ省略, createdAt, items: [ {bookmarkId, addedAt} ]} ],
  *   "linkCheckMuted": [ リンク切れの確認で「確認しない」を選んだブックマークの ID ],
@@ -235,10 +236,12 @@ class BackupFormatException(message: String, cause: Throwable? = null) : Excepti
  *   読み込むときは今の辞書に足し、同じ表記(全角・半角・大文字・小文字の違いを含む)は今の読みを残す。ポッドキャストの音声とエピソードは入れない
  * - 24: 購読に新着の絞り込み(includeWords・excludeWords。語の配列。DB v33)を追加。23 以前は絞り込まないものとして読む。
  *   購読の type に "PAPER"・"SEARCH"(サイトの検索。DB の列は増えていない)も入る
+ * - 25: 購読に AI の関連度で絞る強さ(relevanceLevel。"LOOSE"・"STANDARD"・"STRICT"。DB v35)を追加。オフなら書かない。
+ *   24 以前と読めない値はオフとして読む
  */
 object BackupJson {
     const val FORMAT = "echomark-backup"
-    const val CURRENT_VERSION = 24
+    const val CURRENT_VERSION = 25
 
     /** 要約の履歴の1版の長さの上限(文字)。壊れた・書き換えられたファイルで巨大な文字列を入れない */
     private const val MAX_SUMMARY_LENGTH = 100_000
@@ -713,6 +716,8 @@ object BackupJson {
         .put("createdAt", createdAt)
         .put("enabled", enabled)
         .apply {
+            // AI の関連度で絞る強さ。オフ(既定)なら書かない
+            RelevanceLevel.of(relevanceLevel).takeIf { it != RelevanceLevel.OFF }?.let { put("relevanceLevel", it.name) }
             FeedFilter.decode(includeWords).takeIf { it.isNotEmpty() }?.let { put("includeWords", JSONArray(it)) }
             FeedFilter.decode(excludeWords).takeIf { it.isNotEmpty() }?.let { put("excludeWords", JSONArray(it)) }
         }
@@ -736,7 +741,9 @@ object BackupJson {
             createdAt = longOrNull("createdAt") ?: 0L,
             enabled = if (has("enabled")) optBoolean("enabled", true) else true,
             includeWords = filterWords("includeWords"),
-            excludeWords = filterWords("excludeWords")
+            excludeWords = filterWords("excludeWords"),
+            // 24 以前と、読めない値はオフ(絞らない)
+            relevanceLevel = RelevanceLevel.of(stringOrNull("relevanceLevel")).name
         )
     }
 

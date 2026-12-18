@@ -5,6 +5,7 @@ import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.InboxItem
 import com.unchunks.echomark.domain.subscription.QueryKind
+import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscribeOutcome
 import com.unchunks.echomark.domain.subscription.Subscription
@@ -55,6 +56,10 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     override suspend fun setFilter(id: Long, include: String, exclude: String) {
         val filter = FeedFilter(FeedFilter.parse(include), FeedFilter.parse(exclude))
         subscriptions.value = subscriptions.value.map { if (it.id == id) it.copy(filter = filter) else it }
+    }
+
+    override suspend fun setRelevanceLevel(id: Long, level: RelevanceLevel) {
+        subscriptions.value = subscriptions.value.map { if (it.id == id) it.copy(relevanceLevel = level) else it }
     }
 
     override suspend fun remove(id: Long) {

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.unchunks.echomark.domain.repository.SubscriptionRepository
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.QueryKind
+import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscribeOutcome
 import com.unchunks.echomark.domain.subscription.Subscription
@@ -115,6 +116,11 @@ class SubscriptionViewModel @Inject constructor(
     /** 新着の絞り込みを変える(入力のまま。空にすると絞り込まない) */
     fun setFilter(id: Long, include: String, exclude: String) {
         viewModelScope.launch { repository.setFilter(id, include, exclude) }
+    }
+
+    /** AI の関連度で絞る強さを変える */
+    fun setRelevanceLevel(id: Long, level: RelevanceLevel) {
+        viewModelScope.launch { repository.setRelevanceLevel(id, level) }
     }
 
     fun setEnabled(id: Long, enabled: Boolean) {

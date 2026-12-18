@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -21,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.MoreVert
@@ -42,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
@@ -54,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -65,6 +70,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.MAX_NEW_ITEMS_PER_FEED
 import com.unchunks.echomark.domain.subscription.QueryKind
+import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.subscription.SearchGroup
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.Subscription
@@ -104,6 +110,7 @@ fun SubscriptionsScreen(onBack: () -> Unit, viewModel: SubscriptionViewModel = h
             onSetEnabled = viewModel::setEnabled,
             onRemove = viewModel::remove,
             onSetFilter = viewModel::setFilter,
+            onSetRelevanceLevel = viewModel::setRelevanceLevel,
             onDismissMessage = viewModel::dismissMessage
         )
     }
@@ -123,9 +130,11 @@ fun SubscriptionsContent(
     nowMillis: Long = System.currentTimeMillis(),
     initialMode: SubscribeMode = SubscribeMode.Site,
     initialSource: SearchSource = SearchSource.ARXIV,
-    onSetFilter: (id: Long, include: String, exclude: String) -> Unit = { _, _, _ -> }
+    onSetFilter: (id: Long, include: String, exclude: String) -> Unit = { _, _, _ -> },
+    onSetRelevanceLevel: (id: Long, level: RelevanceLevel) -> Unit = { _, _ -> }
 ) {
     var filterTarget by rememberSaveable { mutableStateOf<Long?>(null) }
+    var relevanceTarget by rememberSaveable { mutableStateOf<Long?>(null) }
     var mode by rememberSaveable { mutableStateOf(initialMode) }
     var input by rememberSaveable { mutableStateOf("") }
     var searchSource by rememberSaveable { mutableStateOf(initialSource) }
@@ -239,6 +248,7 @@ fun SubscriptionsContent(
                     nowMillis = nowMillis,
                     onSetEnabled = { onSetEnabled(subscription.id, it) },
                     onEditFilter = { filterTarget = subscription.id },
+                    onEditRelevance = { relevanceTarget = subscription.id },
                     onRemove = { removeTarget = subscription.id }
                 )
             }
@@ -254,6 +264,19 @@ fun SubscriptionsContent(
                     onSetFilter(id, include, exclude)
                 },
                 onDismiss = { filterTarget = null }
+            )
+        }
+    }
+
+    relevanceTarget?.let { id ->
+        state.subscriptions.firstOrNull { it.id == id }?.let { target ->
+            RelevanceDialog(
+                subscription = target,
+                onSelect = { level ->
+                    relevanceTarget = null
+                    onSetRelevanceLevel(id, level)
+                },
+                onDismiss = { relevanceTarget = null }
             )
         }
     }
@@ -284,6 +307,7 @@ private fun SubscriptionRow(
     nowMillis: Long,
     onSetEnabled: (Boolean) -> Unit,
     onEditFilter: () -> Unit,
+    onEditRelevance: () -> Unit,
     onRemove: () -> Unit
 ) {
     Row(
@@ -314,7 +338,10 @@ private fun SubscriptionRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            filterLabel(subscription.filter)?.let { label ->
+            listOfNotNull(
+                filterLabel(subscription.filter),
+                subscription.relevanceLevel.takeIf { it != RelevanceLevel.OFF }?.let { "AI の関連度: ${it.label}" }
+            ).forEach { label ->
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
@@ -349,6 +376,14 @@ private fun SubscriptionRow(
                     }
                 )
                 DropdownMenuItem(
+                    text = { Text("AI の関連度") },
+                    leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onEditRelevance()
+                    }
+                )
+                DropdownMenuItem(
                     text = { Text("購読をやめる") },
                     leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
                     onClick = {
@@ -369,6 +404,46 @@ internal fun filterLabel(filter: FeedFilter): String? {
         if (filter.exclude.isNotEmpty()) add("除く: " + filter.exclude.joinToString("・"))
     }
     return parts.joinToString(" / ")
+}
+
+/**
+ * AI の関連度で絞る強さを選ぶダイアログ。選んだらすぐ閉じる。
+ * 関連度が低い新着は消さずに「新着」タブの「関連が低い」の欄に分けるので、強くしても見落とさない
+ */
+@Composable
+private fun RelevanceDialog(subscription: Subscription, onSelect: (RelevanceLevel) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("「${subscription.title}」の AI の関連度") },
+        text = {
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "届いた記事を AI(埋め込みのモデル)が購読のテーマや、これまでに残した・捨てた記事と比べ、" +
+                        "関連が低いものを「新着」タブの「関連が低い」の欄に分けます(消しません)。" +
+                        "テーマはキーワードと絞り込みの「含む語」です。ブログなどのフィードは、残した記事が増えるほど判定できるようになります。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                RelevanceLevel.entries.forEach { level ->
+                    val selected = subscription.relevanceLevel == level
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(level) })
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(level.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(level.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("閉じる") } }
+    )
 }
 
 /** 新着の絞り込みを変えるダイアログ */
