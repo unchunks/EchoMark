@@ -41,6 +41,10 @@ interface SubscriptionDao {
     @Query("UPDATE subscriptions SET relevanceLevel = :level WHERE id = :id")
     suspend fun setRelevanceLevel(id: Long, level: String)
 
+    /** 確認の頻度と、新着を通知するかを変える */
+    @Query("UPDATE subscriptions SET checkInterval = :interval, notify = :notify WHERE id = :id")
+    suspend fun setSchedule(id: Long, interval: String, notify: Boolean)
+
     @Query("UPDATE subscriptions SET enabled = :enabled WHERE id = :id")
     suspend fun setEnabled(id: Long, enabled: Boolean)
 

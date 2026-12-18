@@ -590,4 +590,28 @@ class FeedCheckerTest {
         enqueueFeed(second)
         assertEquals(0, checker.checkAll(now = base + 3 * day).added)
     }
+
+    // ---- 確認の頻度 ----
+
+    @Test
+    fun 頻繁に確認する購読は期限が来たものだけ確認し_毎晩の購読は確認しない() = runBlocking {
+        val nightly = subscribe("/nightly.xml")
+        val hourly = subscribe("/hourly.xml")
+        val sixHours = subscribe("/six.xml")
+        dao.setSchedule(hourly, "HOURLY", false)
+        dao.setSchedule(sixHours, "EVERY_6_HOURS", false)
+        val now = base + 10 * day
+        // 1時間ごと: 55分前に確認(余裕の10分の内なので期限)。6時間ごと: 2時間前に確認(まだ)
+        dao.recordNotModified(hourly, now - 55 * 60_000L)
+        dao.recordNotModified(sixHours, now - 2 * hour)
+        enqueueFeed(rss(items = listOf("h1" to now - hour)))
+
+        val summary = checker.checkDue(now)
+
+        assertEquals(1, summary.checked)
+        assertEquals(1, server.requestCount)
+        assertEquals(now, dao.getById(hourly)!!.lastCheckedAt)
+        assertEquals(now - 2 * hour, dao.getById(sixHours)!!.lastCheckedAt)
+        assertNull(dao.getById(nightly)!!.lastCheckedAt)
+    }
 }

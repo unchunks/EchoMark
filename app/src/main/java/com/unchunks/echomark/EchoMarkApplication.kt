@@ -137,10 +137,18 @@ class EchoMarkApplication : Application(), Configuration.Provider, SingletonImag
                 .setDescription(getString(R.string.notification_channel_auto_backup_desc))
                 .build()
         )
+        // 購読の新着(通知をオンにした購読だけ)
+        NotificationManagerCompat.from(this).createNotificationChannel(
+            NotificationChannelCompat.Builder(SUBSCRIPTION_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                .setName(getString(R.string.notification_channel_subscription))
+                .setDescription(getString(R.string.notification_channel_subscription_desc))
+                .build()
+        )
     }
 
     companion object {
         const val REDISCOVER_CHANNEL_ID = "rediscover_digest"
         const val AUTO_BACKUP_CHANNEL_ID = "auto_backup"
+        const val SUBSCRIPTION_CHANNEL_ID = "subscription_new_items"
     }
 }

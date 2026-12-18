@@ -17,12 +17,19 @@ import com.unchunks.echomark.domain.importer.ImportResult
 import com.unchunks.components.bookmarkfile.ImportedLink
 import com.unchunks.echomark.domain.repository.BookmarkRepository
 import com.unchunks.echomark.domain.subscription.MAX_SUBSCRIPTIONS
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.QueryKind
 import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscribeOutcome
 import com.unchunks.echomark.domain.subscription.SubscriptionType
+import androidx.work.WorkManager
+import com.unchunks.echomark.testing.FakeAppSettingsRepository
 import com.unchunks.echomark.testing.FakeBookmarkRepository
+import com.unchunks.echomark.testing.initTestWorkManager
+import com.unchunks.echomark.testing.tearDownTestWorkManager
+import com.unchunks.echomark.worker.FeedCheckFrequentWorker
+import com.unchunks.echomark.worker.FrequentFeedCheckSync
 import com.unchunks.echomark.testing.FakeEmbeddingProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -49,6 +56,8 @@ class SubscriptionRepositoryImplTest {
     private lateinit var server: MockWebServer
     private lateinit var bookmarks: FakeBookmarkRepository
     private lateinit var repository: SubscriptionRepositoryImpl
+    private lateinit var workManager: WorkManager
+    private lateinit var frequentSync: FrequentFeedCheckSync
 
     private val dispatchers = TestDispatcherProvider(Dispatchers.Unconfined)
 
@@ -63,18 +72,21 @@ class SubscriptionRepositoryImplTest {
         server = MockWebServer()
         server.start()
         bookmarks = FakeBookmarkRepository()
+        workManager = initTestWorkManager(context)
+        frequentSync = FrequentFeedCheckSync(workManager, dao, FakeAppSettingsRepository())
         repository = repositoryWith(echoMarkFeedFetcher(OkHttpClient(), dispatchers) { true })
     }
 
     private fun repositoryWith(fetcher: FeedFetcher) =
         SubscriptionRepositoryImpl(
             dao, fetcher, FeedChecker(dao, fetcher, db.subscriptionItemDao()), db.subscriptionItemDao(), { bookmarks },
-            InboxRelevanceScorer(dao, db.subscriptionItemDao()) { embedding }, { embedding }, dispatchers
+            InboxRelevanceScorer(dao, db.subscriptionItemDao()) { embedding }, { embedding }, { frequentSync }, dispatchers
         )
 
     @After
     fun tearDown() {
         server.close()
+        tearDownTestWorkManager(workManager)
         db.close()
     }
 
@@ -308,7 +320,7 @@ class SubscriptionRepositoryImplTest {
             val itemDao = db.subscriptionItemDao()
             val onBackground = SubscriptionRepositoryImpl(
                 dao, fetcher, FeedChecker(dao, fetcher, itemDao), itemDao, { recording },
-                InboxRelevanceScorer(dao, itemDao) { embedding }, { embedding }, provider
+                InboxRelevanceScorer(dao, itemDao) { embedding }, { embedding }, { frequentSync }, provider
             )
 
             // 画面からは viewModelScope(メインスレッド)で呼ばれる。ここでは呼び出し元のテストのスレッドがその代わり
@@ -409,6 +421,23 @@ class SubscriptionRepositoryImplTest {
         repository.setRelevanceLevel(id, RelevanceLevel.OFF)
         assertTrue(repository.observeInbox().first().none { it.lowRelevance })
         assertEquals(RelevanceLevel.OFF, repository.observeAll().first().single().relevanceLevel)
+    }
+
+    @Test
+    fun 確認の頻度と通知を変えると一覧に出て_頻繁なら1時間ごとの確認を登録する() = runBlocking {
+        val id = (repository.subscribeSearch(SearchSource.ZENN, QueryKind.TAG, "kotlin") as SubscribeOutcome.Added).id
+        fun frequent() = workManager.getWorkInfosForUniqueWork(FeedCheckFrequentWorker.WORK_NAME).get().filterNot { it.state.isFinished }
+
+        repository.setSchedule(id, CheckInterval.HOURLY, notify = true)
+
+        val saved = repository.observeAll().first().single()
+        assertEquals(CheckInterval.HOURLY, saved.checkInterval)
+        assertTrue(saved.notify)
+        assertEquals(1, frequent().size)
+
+        // 購読をやめたら取り消す
+        repository.remove(id)
+        assertTrue(frequent().isEmpty())
     }
 
     @Test

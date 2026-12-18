@@ -32,6 +32,7 @@ class FeedCheckNightlyTaskTest {
     private lateinit var workManager: WorkManager
     private val settings = FakeAppSettingsRepository()
     private lateinit var task: FeedCheckNightlyTask
+    private lateinit var sync: FrequentFeedCheckSync
 
     @Before
     fun setUp() {
@@ -39,7 +40,8 @@ class FeedCheckNightlyTaskTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         dao = db.subscriptionDao()
         workManager = initTestWorkManager(context)
-        task = FeedCheckNightlyTask(workManager, { dao }, settings)
+        sync = FrequentFeedCheckSync(workManager, dao, settings)
+        task = FeedCheckNightlyTask(workManager, { dao }, settings, { sync })
     }
 
     @After
@@ -50,8 +52,11 @@ class FeedCheckNightlyTaskTest {
 
     private fun works() = workManager.getWorkInfosForUniqueWork(FeedCheckWorker.WORK_NAME).get().filterNot { it.state.isFinished }
 
-    private suspend fun subscribe(enabled: Boolean = true) =
-        dao.insertIgnore(SubscriptionEntity(type = "RSS", feedUrl = "https://example.com/feed", title = "t", createdAt = 1, enabled = enabled))
+    private fun frequentWorks() =
+        workManager.getWorkInfosForUniqueWork(FeedCheckFrequentWorker.WORK_NAME).get().filterNot { it.state.isFinished }
+
+    private suspend fun subscribe(enabled: Boolean = true, interval: String = "NIGHTLY", url: String = "https://example.com/feed") =
+        dao.insertIgnore(SubscriptionEntity(type = "RSS", feedUrl = url, title = "t", createdAt = 1, enabled = enabled, checkInterval = interval))
 
     @Test
     fun 購読が無ければ何も積まない() = runBlocking {
@@ -112,5 +117,36 @@ class FeedCheckNightlyTaskTest {
         val wifi = FeedCheckWorker.constraintsFor(ProcessingSettings(unmeteredOnly = true))
         assertFalse(wifi.requiresCharging())
         assertEquals(NetworkType.UNMETERED, wifi.requiredNetworkType)
+    }
+
+    @Test
+    fun 毎晩より頻繁な購読があるときだけ1時間ごとの確認を登録する() = runBlocking {
+        // 充電中だけ・Wi-Fi のときだけの両方をオンにして、Wi-Fi だけが条件になることを確かめる
+        settings.updateProcessingSettings { it.copy(chargingOnly = true, unmeteredOnly = true) }
+        val id = subscribe()
+        sync.sync()
+        assertTrue(frequentWorks().isEmpty())
+
+        dao.setSchedule(id, "HOURLY", false)
+        sync.sync()
+        val work = frequentWorks().single()
+        // Wi-Fi の設定は守るが、充電中だけは見ない
+        assertEquals(NetworkType.UNMETERED, work.constraints.requiredNetworkType)
+        assertFalse(work.constraints.requiresCharging())
+        sync.sync()
+        assertEquals(1, frequentWorks().size)
+
+        dao.setEnabled(id, false)
+        sync.sync()
+        assertTrue(frequentWorks().isEmpty())
+    }
+
+    @Test
+    fun 夜間の仕事は1時間ごとの確認の登録を直す() = runBlocking {
+        subscribe(interval = "EVERY_6_HOURS")
+
+        task.run()
+
+        assertEquals(1, frequentWorks().size)
     }
 }

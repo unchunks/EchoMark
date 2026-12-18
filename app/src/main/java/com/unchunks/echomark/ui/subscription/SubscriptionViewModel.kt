@@ -3,6 +3,7 @@ package com.unchunks.echomark.ui.subscription
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.unchunks.echomark.domain.repository.SubscriptionRepository
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.QueryKind
 import com.unchunks.echomark.domain.subscription.RelevanceLevel
@@ -121,6 +122,11 @@ class SubscriptionViewModel @Inject constructor(
     /** AI の関連度で絞る強さを変える */
     fun setRelevanceLevel(id: Long, level: RelevanceLevel) {
         viewModelScope.launch { repository.setRelevanceLevel(id, level) }
+    }
+
+    /** 確認の頻度と、新着を通知するかを変える */
+    fun setSchedule(id: Long, interval: CheckInterval, notify: Boolean) {
+        viewModelScope.launch { repository.setSchedule(id, interval, notify) }
     }
 
     fun setEnabled(id: Long, enabled: Boolean) {

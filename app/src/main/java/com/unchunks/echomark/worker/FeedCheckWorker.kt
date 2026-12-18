@@ -35,15 +35,18 @@ class FeedCheckWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val checker: FeedChecker,
     private val scorer: InboxRelevanceScorer,
+    private val notifier: NewItemsNotifier,
     private val gate: NetworkGate
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         // オフラインモードの間は確かめない(次の夜に回る)。途中でオンにされたら、FeedChecker が失敗に数えずにやめる
         if (gate.isOffline()) return Result.success()
-        val summary = checker.checkAll()
+        val now = System.currentTimeMillis()
+        val summary = checker.checkAll(now = now)
         Timber.i("フィードを確認: %d 件を確認、%d 件が失敗、%d 件が届いた", summary.checked, summary.failed, summary.added)
         scorer.scorePending()
+        if (summary.added > 0) notifier.notifyNew(since = now)
         // すべて失敗したのは通信の問題かもしれないので、数回までやり直す(失敗は購読ごとに記録済みで、続けて失敗すると間引く)
         return if (summary.checked > 0 && summary.failed == summary.checked && runAttemptCount < MAX_RETRIES) {
             Result.retry()
@@ -80,11 +83,14 @@ class FeedCheckWorker @AssistedInject constructor(
 class FeedCheckNightlyTask @Inject constructor(
     private val workManager: WorkManager,
     private val subscriptionDao: Lazy<SubscriptionDao>,
-    private val appSettings: AppSettingsRepository
+    private val appSettings: AppSettingsRepository,
+    private val frequentSync: Lazy<FrequentFeedCheckSync>
 ) : NightlyTask {
     override val name: String = "feed_subscriptions"
 
     override suspend fun run() {
+        // 頻繁に確認する購読の定期の仕事が、何かの理由で消えていても登録し直す
+        frequentSync.get().sync()
         if (subscriptionDao.get().getEnabled().isEmpty()) return
         // オフラインモードの間は積まない(通信の条件を満たしたときに取りに行ってしまう)
         if (appSettings.offlineMode.first()) return

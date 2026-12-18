@@ -112,7 +112,7 @@ class BackupCoverageTest {
         subscriptions = listOf(
             SubscriptionEntity(
                 type = "RSS", feedUrl = "https://example.com/feed", title = "ブログ", siteUrl = "https://example.com/", createdAt = 70,
-                includeWords = "AI", excludeWords = "広告", relevanceLevel = "STANDARD"
+                includeWords = "AI", excludeWords = "広告", relevanceLevel = "STANDARD", checkInterval = "HOURLY", notify = true
             )
         ),
         notes = listOf(BookmarkNoteEntity(bookmarkId = 1, text = "ノート", quote = "引用", createdAt = 80, updatedAt = 90)),

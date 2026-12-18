@@ -1,6 +1,7 @@
 package com.unchunks.echomark.testing
 
 import com.unchunks.echomark.domain.repository.SubscriptionRepository
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.InboxItem
@@ -60,6 +61,10 @@ class FakeSubscriptionRepository : SubscriptionRepository {
 
     override suspend fun setRelevanceLevel(id: Long, level: RelevanceLevel) {
         subscriptions.value = subscriptions.value.map { if (it.id == id) it.copy(relevanceLevel = level) else it }
+    }
+
+    override suspend fun setSchedule(id: Long, interval: CheckInterval, notify: Boolean) {
+        subscriptions.value = subscriptions.value.map { if (it.id == id) it.copy(checkInterval = interval, notify = notify) else it }
     }
 
     override suspend fun remove(id: Long) {

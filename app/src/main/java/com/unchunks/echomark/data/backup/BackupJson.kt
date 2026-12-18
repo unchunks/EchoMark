@@ -29,6 +29,7 @@ import com.unchunks.echomark.domain.bookmark.model.CreatedPeriod
 import com.unchunks.echomark.domain.bookmark.model.NoteText
 import com.unchunks.echomark.domain.bookmark.model.ReadState
 import com.unchunks.echomark.domain.bookmark.model.SmartFolderNames
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.bookmark.model.TagMatch
@@ -170,7 +171,7 @@ class BackupFormatException(message: String, cause: Throwable? = null) : Excepti
  *   "tagAliases": [ {alias, tagId} ], "removedTags": [ {bookmarkId, tagKey, tagName, removedAt} ],
  *   "categories": [ {name, description, createdAt} ],
  *   "smartFolders": [ {name, filter, tagNames, tagMatch, categories, types, period と readState と sortOrder は無ければ省略, createdAt} ],
- *   "subscriptions": [ {type("RSS" / "YOUTUBE" / "PAPER" / "SEARCH"), feedUrl, title, siteUrl は無ければ省略, createdAt, enabled, includeWords・excludeWords は空なら省略, relevanceLevel はオフなら省略} ],
+ *   "subscriptions": [ {type("RSS" / "YOUTUBE" / "PAPER" / "SEARCH"), feedUrl, title, siteUrl は無ければ省略, createdAt, enabled, includeWords・excludeWords は空なら省略, relevanceLevel はオフなら省略, checkInterval は毎晩なら省略, notify は false なら省略} ],
  *   "notes": [ {bookmarkId, text, quote は無ければ省略, createdAt, updatedAt} ],
  *   "collections": [ {name, description は無ければ省略, createdAt, items: [ {bookmarkId, addedAt} ]} ],
  *   "linkCheckMuted": [ リンク切れの確認で「確認しない」を選んだブックマークの ID ],
@@ -238,10 +239,12 @@ class BackupFormatException(message: String, cause: Throwable? = null) : Excepti
  *   購読の type に "PAPER"・"SEARCH"(サイトの検索。DB の列は増えていない)も入る
  * - 25: 購読に AI の関連度で絞る強さ(relevanceLevel。"LOOSE"・"STANDARD"・"STRICT"。DB v35)を追加。オフなら書かない。
  *   24 以前と読めない値はオフとして読む
+ * - 26: 購読に確認の頻度(checkInterval。"EVERY_6_HOURS"・"HOURLY")と、新着を通知するか(notify)を追加(DB v36)。
+ *   毎晩・通知しないなら書かない。25 以前と読めない値は毎晩・通知しないとして読む
  */
 object BackupJson {
     const val FORMAT = "echomark-backup"
-    const val CURRENT_VERSION = 25
+    const val CURRENT_VERSION = 26
 
     /** 要約の履歴の1版の長さの上限(文字)。壊れた・書き換えられたファイルで巨大な文字列を入れない */
     private const val MAX_SUMMARY_LENGTH = 100_000
@@ -718,6 +721,9 @@ object BackupJson {
         .apply {
             // AI の関連度で絞る強さ。オフ(既定)なら書かない
             RelevanceLevel.of(relevanceLevel).takeIf { it != RelevanceLevel.OFF }?.let { put("relevanceLevel", it.name) }
+            // 確認の頻度と通知。毎晩・通知しない(既定)なら書かない
+            CheckInterval.of(checkInterval).takeIf { it != CheckInterval.NIGHTLY }?.let { put("checkInterval", it.name) }
+            if (notify) put("notify", true)
             FeedFilter.decode(includeWords).takeIf { it.isNotEmpty() }?.let { put("includeWords", JSONArray(it)) }
             FeedFilter.decode(excludeWords).takeIf { it.isNotEmpty() }?.let { put("excludeWords", JSONArray(it)) }
         }
@@ -743,7 +749,9 @@ object BackupJson {
             includeWords = filterWords("includeWords"),
             excludeWords = filterWords("excludeWords"),
             // 24 以前と、読めない値はオフ(絞らない)
-            relevanceLevel = RelevanceLevel.of(stringOrNull("relevanceLevel")).name
+            relevanceLevel = RelevanceLevel.of(stringOrNull("relevanceLevel")).name,
+            checkInterval = CheckInterval.of(stringOrNull("checkInterval")).name,
+            notify = optBoolean("notify", false)
         )
     }
 

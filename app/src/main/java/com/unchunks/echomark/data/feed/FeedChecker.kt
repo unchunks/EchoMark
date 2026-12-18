@@ -14,6 +14,7 @@ import com.unchunks.echomark.data.local.dao.SubscriptionItemDao
 import com.unchunks.echomark.data.local.entity.SubscriptionEntity
 import com.unchunks.echomark.data.local.entity.SubscriptionItemEntity
 import com.unchunks.echomark.data.search.SearchFeeds
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.INITIAL_ITEMS_PER_FEED
@@ -54,6 +55,20 @@ class FeedChecker @Inject constructor(
     /** 有効なすべてのフィードを確認する。[maxNew] は全体で新しく保存する記事の上限。[manual] は利用者が押した確認(失敗の間引きをしない) */
     suspend fun checkAll(maxNew: Int = MAX_NEW_ITEMS_PER_RUN, manual: Boolean = false, now: Long = System.currentTimeMillis()): FeedCheckSummary =
         check(subscriptionDao.getEnabled(), maxNew, manual, now)
+
+    /**
+     * 毎晩より頻繁に確認する購読([CheckInterval])のうち、前の確認から間隔が経ったものだけを確認する(1時間ごとの定期の仕事から)。
+     * 毎晩の購読は夜間の確認に任せる
+     */
+    suspend fun checkDue(now: Long = System.currentTimeMillis()): FeedCheckSummary {
+        val due = subscriptionDao.getEnabled().filter { subscription ->
+            val interval = CheckInterval.of(subscription.checkInterval).intervalMillis ?: return@filter false
+            val last = subscription.lastCheckedAt ?: return@filter true
+            now - last >= interval - CheckInterval.TOLERANCE_MILLIS
+        }
+        if (due.isEmpty()) return FeedCheckSummary()
+        return check(due, MAX_NEW_ITEMS_PER_RUN, manual = false, now = now)
+    }
 
     /** 1つのフィードを確認する(購読を追加した直後・手動の確認)。無い・無効なら何もしない。 */
     suspend fun checkOne(id: Long, maxNew: Int = MAX_NEW_ITEMS_PER_RUN, now: Long = System.currentTimeMillis()): FeedCheckSummary {

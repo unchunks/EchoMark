@@ -2,6 +2,7 @@ package com.unchunks.echomark.ui.subscription
 
 import com.unchunks.components.testing.MainDispatcherRule
 import com.unchunks.echomark.domain.repository.SubscriptionRepository
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.QueryKind
@@ -190,5 +191,12 @@ class SubscriptionViewModelTest {
         assertEquals(listOf("AI", "LLM"), filter.include)
         assertEquals("含む: AI・LLM / 除く: 広告", filterLabel(filter))
         assertNull(filterLabel(FeedFilter()))
+    }
+
+    @Test
+    fun 確認の頻度と通知の一行は既定なら出さない() {
+        assertNull(scheduleLabel(subscription(1)))
+        assertEquals("確認: 1時間ごと・通知あり", scheduleLabel(subscription(1).copy(checkInterval = CheckInterval.HOURLY, notify = true)))
+        assertEquals("通知あり", scheduleLabel(subscription(1).copy(notify = true)))
     }
 }

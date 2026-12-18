@@ -33,6 +33,7 @@ import com.unchunks.echomark.domain.repository.DataManagementRepository
 import com.unchunks.echomark.domain.repository.DataOperationException
 import com.unchunks.echomark.domain.repository.StorageUsage
 import com.unchunks.echomark.worker.BookmarkWorkScheduler
+import com.unchunks.echomark.worker.FeedCheckFrequentWorker
 import com.unchunks.echomark.worker.FeedCheckWorker
 import com.unchunks.echomark.worker.RediscoverDigestScheduler
 import com.unchunks.echomark.worker.ReembedAllWorker
@@ -279,6 +280,7 @@ class DataManagementRepositoryImpl @Inject constructor(
         workScheduler.cancelAll()
         workManager.cancelUniqueWork(ReembedAllWorker.WORK_NAME)
         workManager.cancelUniqueWork(FeedCheckWorker.WORK_NAME)
+        workManager.cancelUniqueWork(FeedCheckFrequentWorker.WORK_NAME)
         // 動画のオフライン保存(字幕の取得・サムネイルのダウンロード)も止める
         workManager.cancelAllWorkByTag(VideoOfflineWorkScheduler.TAG)
         workManager.cancelAllWorkByTag(VideoDownloadWorkScheduler.TAG)

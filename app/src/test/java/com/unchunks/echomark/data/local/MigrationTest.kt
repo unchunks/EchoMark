@@ -1123,4 +1123,25 @@ class MigrationTest {
         }
         connection.close()
     }
+
+    @Test
+    fun migrate35To36_addsScheduleColumnsAsNightlyWithoutNotification() {
+        helper.createDatabase(35).apply {
+            execSQL(
+                "INSERT INTO subscriptions (id, type, feedUrl, title, createdAt, enabled, failureCount, seenKeys, includeWords, excludeWords, relevanceLevel) " +
+                    "VALUES (1, 'RSS', 'https://example.com/feed', 'ブログ', 5, 1, 0, '', '', '', 'STANDARD')"
+            )
+            close()
+        }
+
+        val connection = helper.runMigrationsAndValidate(36, listOf(MIGRATION_35_36))
+
+        connection.prepare("SELECT checkInterval, notify, relevanceLevel FROM subscriptions WHERE id = 1").use { stmt ->
+            assertTrue(stmt.step())
+            assertEquals("NIGHTLY", stmt.getText(0))
+            assertEquals(0L, stmt.getLong(1))
+            assertEquals("STANDARD", stmt.getText(2))
+        }
+        connection.close()
+    }
 }
