@@ -5,6 +5,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.unchunks.echomark.domain.subscription.FeedFilter
+import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.Subscription
 import com.unchunks.echomark.domain.subscription.SubscriptionType
@@ -91,7 +92,7 @@ class SubscriptionsScreenshotTest {
     @Test
     fun filter() = screenshot.captureLightDark("subscriptions_filter") {
         val filtered = subscriptions.take(2).mapIndexed { index, it ->
-            if (index == 0) it.copy(filter = FeedFilter(include = listOf("Kotlin", "Compose"), exclude = listOf("PR"))) else it
+            if (index == 0) it.copy(filter = FeedFilter(include = listOf("Kotlin", "Compose"), exclude = listOf("PR")), relevanceLevel = RelevanceLevel.STANDARD) else it
         }
         Content(SubscriptionsUiState(subscriptions = filtered))
     }

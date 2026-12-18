@@ -71,5 +71,12 @@ data class SubscriptionEntity(
 
     /** どれかをタイトルに含む記事は保存しない語(改行で区切る) */
     @ColumnInfo(defaultValue = "''")
-    val excludeWords: String = ""
+    val excludeWords: String = "",
+
+    /**
+     * AI の関連度で絞る強さ([com.unchunks.echomark.domain.subscription.RelevanceLevel] の名前)。
+     * 既定は OFF(DB v35 より前の購読は絞らない。新しく追加する購読は [com.unchunks.echomark.domain.subscription.RelevanceLevel.STANDARD])
+     */
+    @ColumnInfo(defaultValue = "'OFF'")
+    val relevanceLevel: String = "OFF"
 )

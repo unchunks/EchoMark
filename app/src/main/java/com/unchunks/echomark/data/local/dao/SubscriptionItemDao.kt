@@ -38,4 +38,23 @@ interface SubscriptionItemDao {
             "OR (state = 'NEW' AND fetchedAt < :newBefore)"
     )
     suspend fun deleteOld(before: Long, newBefore: Long)
+
+    // ---- AI の関連度 ----
+
+    /** [subscriptionId] の新着のうち、関連度をまだ判定していない(今のモデル [version] の埋め込みが無い)もの */
+    @Query(
+        "SELECT * FROM subscription_items WHERE subscriptionId = :subscriptionId AND state = 'NEW' " +
+            "AND (embeddingVersion IS NULL OR embeddingVersion != :version) ORDER BY id LIMIT :limit"
+    )
+    suspend fun getUnscored(subscriptionId: Long, version: String, limit: Int): List<SubscriptionItemEntity>
+
+    /** [subscriptionId] で残した・捨てたもののうち、今のモデルの埋め込みがあるもの(新しく決めた順。傾向を学ぶのに使う) */
+    @Query(
+        "SELECT * FROM subscription_items WHERE subscriptionId = :subscriptionId AND state IN ('KEPT', 'DISMISSED') " +
+            "AND embeddingVersion = :version ORDER BY stateChangedAt DESC LIMIT :limit"
+    )
+    suspend fun getJudged(subscriptionId: Long, version: String, limit: Int): List<SubscriptionItemEntity>
+
+    @Query("UPDATE subscription_items SET embedding = :embedding, embeddingVersion = :version, relevance = :relevance WHERE id = :id")
+    suspend fun setRelevance(id: Long, embedding: ByteArray, version: String, relevance: Double?)
 }

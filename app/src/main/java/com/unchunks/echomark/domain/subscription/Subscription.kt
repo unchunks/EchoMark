@@ -39,7 +39,9 @@ data class Subscription(
     val failureCount: Int,
     val lastError: String?,
     /** 新着の絞り込み(含む語・除く語) */
-    val filter: FeedFilter = FeedFilter()
+    val filter: FeedFilter = FeedFilter(),
+    /** AI の関連度で絞る強さ */
+    val relevanceLevel: RelevanceLevel = RelevanceLevel.OFF
 ) {
     /** 検索の購読なら、検索するサイト。それ以外は null */
     val searchSource: SearchSource?

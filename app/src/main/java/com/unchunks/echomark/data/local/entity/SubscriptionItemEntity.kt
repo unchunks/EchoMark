@@ -55,5 +55,21 @@ data class SubscriptionItemEntity(
     val state: String,
 
     /** 状態を変えた日時(残した・捨てた日時。古い行を消す目安) */
-    val stateChangedAt: Long? = null
-)
+    val stateChangedAt: Long? = null,
+
+    // ---- AI の関連度(購読の関連度の絞り込みがオンのときだけ作る) ----
+
+    /** 記事(タイトルと説明)の埋め込み。関連度と、残した・捨てた傾向の学習に使う。作っていなければ null */
+    val embedding: ByteArray? = null,
+
+    /** [embedding] を作ったモデルの版。今のモデルと違えば、関連度は無いものとして扱い、作り直す */
+    val embeddingVersion: String? = null,
+
+    /** 購読のテーマ(と残した記事)への関連度。大きいほど近い。判定していなければ null */
+    val relevance: Double? = null
+) {
+    // 配列(ByteArray)は data class の比較で中身を見ないので、埋め込み以外の目印になる列で比べる
+    override fun equals(other: Any?): Boolean = other is SubscriptionItemEntity && other.id == id && other.itemKey == itemKey &&
+        other.state == state && other.relevance == relevance && other.embeddingVersion == embeddingVersion
+    override fun hashCode(): Int = id.hashCode() * 31 + itemKey.hashCode()
+}

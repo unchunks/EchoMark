@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.unchunks.components.web.NetworkGate
 import com.unchunks.echomark.data.feed.FeedChecker
+import com.unchunks.echomark.data.feed.InboxRelevanceScorer
 import com.unchunks.echomark.data.local.dao.SubscriptionDao
 import com.unchunks.echomark.domain.repository.AppSettingsRepository
 import com.unchunks.echomark.domain.repository.ProcessingSettings
@@ -25,7 +26,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 /**
- * 購読しているフィードを確認して、新しい記事・動画を保存する([FeedChecker])。
+ * 購読しているフィードを確認して、新しい記事・動画を「新着」の受信箱に入れ([FeedChecker])、AI の関連度を付ける([InboxRelevanceScorer])。
  * [FeedCheckNightlyTask] が毎晩積み、設定の「充電中だけ」「Wi-Fi など従量課金でない接続のときだけ」を条件にして実行を待つ。
  */
 @HiltWorker
@@ -33,6 +34,7 @@ class FeedCheckWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val checker: FeedChecker,
+    private val scorer: InboxRelevanceScorer,
     private val gate: NetworkGate
 ) : CoroutineWorker(context, params) {
 
@@ -40,7 +42,8 @@ class FeedCheckWorker @AssistedInject constructor(
         // オフラインモードの間は確かめない(次の夜に回る)。途中でオンにされたら、FeedChecker が失敗に数えずにやめる
         if (gate.isOffline()) return Result.success()
         val summary = checker.checkAll()
-        Timber.i("フィードを確認: %d 件を確認、%d 件が失敗、%d 件を保存", summary.checked, summary.failed, summary.added)
+        Timber.i("フィードを確認: %d 件を確認、%d 件が失敗、%d 件が届いた", summary.checked, summary.failed, summary.added)
+        scorer.scorePending()
         // すべて失敗したのは通信の問題かもしれないので、数回までやり直す(失敗は購読ごとに記録済みで、続けて失敗すると間引く)
         return if (summary.checked > 0 && summary.failed == summary.checked && runAttemptCount < MAX_RETRIES) {
             Result.retry()

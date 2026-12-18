@@ -659,6 +659,25 @@ class BackupJsonTest {
     }
 
     @Test
+    fun 購読のAIの関連度で絞る強さは書き出して読み戻せ_オフと古い版と読めない値はオフ() {
+        val subscription = SubscriptionEntity(
+            type = "SEARCH", feedUrl = "https://hnrss.org/newest?q=rust", title = "rust", createdAt = 1L, relevanceLevel = "STRICT"
+        )
+
+        val text = BackupJson.encode(sample.copy(subscriptions = listOf(subscription)))
+        assertEquals("STRICT", BackupJson.decode(text).data.subscriptions.single().relevanceLevel)
+        // オフ(既定)なら書かない
+        assertFalse(BackupJson.encode(sample.copy(subscriptions = listOf(subscription.copy(relevanceLevel = "OFF")))).contains("relevanceLevel"))
+
+        val decoded = BackupJson.decode(
+            """{"format":"echomark-backup","version":25,"exportedAt":1,"subscriptions":[
+              {"type":"RSS","feedUrl":"https://example.com/a","title":"a","createdAt":5},
+              {"type":"RSS","feedUrl":"https://example.com/b","title":"b","createdAt":5,"relevanceLevel":"EXTREME"}]}"""
+        ).data.subscriptions
+        assertEquals(listOf("OFF", "OFF"), decoded.map { it.relevanceLevel })
+    }
+
+    @Test
     fun 購読の絞り込みの語は改行や長すぎる語を整えて読む() {
         val decoded = BackupJson.decode(
             """{"format":"echomark-backup","version":24,"exportedAt":1,"subscriptions":[

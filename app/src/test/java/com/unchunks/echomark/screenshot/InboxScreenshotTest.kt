@@ -68,4 +68,15 @@ class InboxScreenshotTest {
     fun empty() = screenshot.captureScreenLightDark("inbox_empty") {
         InboxContent(state = InboxUiState(loaded = true, hasSubscriptions = true), actions = InboxActions(), nowMillis = now)
     }
+
+    /** 関連度が低いものは、下の折りたたんだ欄に分ける */
+    @Test
+    fun withLowRelevance() = screenshot.captureScreenLightDark("inbox_low_relevance") {
+        val withLow = items.take(1) + items.drop(1).map { it.copy(relevance = 0.1, lowRelevance = true) }
+        InboxContent(
+            state = InboxUiState(loaded = true, items = withLow, hasSubscriptions = true, chips = chips),
+            actions = InboxActions(),
+            nowMillis = now
+        )
+    }
 }

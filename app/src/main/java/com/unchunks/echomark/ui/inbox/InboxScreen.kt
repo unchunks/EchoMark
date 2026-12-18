@@ -1,5 +1,6 @@
 package com.unchunks.echomark.ui.inbox
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Newspaper
@@ -43,7 +46,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -182,6 +188,7 @@ fun InboxContent(
 
 @Composable
 private fun InboxList(state: InboxUiState, actions: InboxActions, nowMillis: Long) {
+    var showLow by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().centeredMaxWidth(INBOX_MAX_WIDTH),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
@@ -207,8 +214,38 @@ private fun InboxList(state: InboxUiState, actions: InboxActions, nowMillis: Lon
                 }
             }
         }
-        items(state.items, key = { it.id }) { item ->
+        // AI の関連度が低いものは、下の折りたたんだ欄に分ける(消さない)
+        val (low, normal) = state.items.partition { it.lowRelevance }
+        items(normal, key = { it.id }) { item ->
             InboxCard(item = item, nowMillis = nowMillis, actions = actions)
+        }
+        if (low.isNotEmpty()) {
+            item(key = "low-header") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = if (showLow) "閉じる" else "開く") { showLow = !showLow }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "関連が低い ${low.size} 件",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f).semantics { heading() }
+                    )
+                    Icon(
+                        if (showLow) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (showLow) {
+                items(low, key = { it.id }) { item ->
+                    InboxCard(item = item, nowMillis = nowMillis, actions = actions)
+                }
+            }
         }
     }
 }

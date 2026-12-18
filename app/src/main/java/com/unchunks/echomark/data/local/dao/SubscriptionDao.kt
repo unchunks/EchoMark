@@ -37,6 +37,10 @@ interface SubscriptionDao {
     @Query("UPDATE subscriptions SET includeWords = :includeWords, excludeWords = :excludeWords WHERE id = :id")
     suspend fun setFilter(id: Long, includeWords: String, excludeWords: String)
 
+    /** AI の関連度で絞る強さを変える([com.unchunks.echomark.domain.subscription.RelevanceLevel] の名前) */
+    @Query("UPDATE subscriptions SET relevanceLevel = :level WHERE id = :id")
+    suspend fun setRelevanceLevel(id: Long, level: String)
+
     @Query("UPDATE subscriptions SET enabled = :enabled WHERE id = :id")
     suspend fun setEnabled(id: Long, enabled: Boolean)
 

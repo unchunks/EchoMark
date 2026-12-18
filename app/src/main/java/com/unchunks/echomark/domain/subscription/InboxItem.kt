@@ -18,6 +18,8 @@ enum class InboxState {
  * @property source サイトの検索の購読なら、そのサイト。ふつうのフィードなら null
  * @property summary 記事の説明・論文の要旨(フィードにあれば)
  * @property fetchedAt 届いた日時
+ * @property relevance AI の関連度(判定していなければ null)
+ * @property lowRelevance 関連度が購読の境目より低い(「関連が低い」の欄に分ける)
  */
 data class InboxItem(
     val id: Long,
@@ -29,5 +31,7 @@ data class InboxItem(
     val title: String?,
     val summary: String?,
     val publishedAt: Long?,
-    val fetchedAt: Long
+    val fetchedAt: Long,
+    val relevance: Double? = null,
+    val lowRelevance: Boolean = false
 )

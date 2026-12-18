@@ -1093,4 +1093,34 @@ class MigrationTest {
         assertTrue(twice.isFailure)
         connection.close()
     }
+
+    @Test
+    fun migrate34To35_addsRelevanceColumnsWithoutChangingExistingRows() {
+        helper.createDatabase(34).apply {
+            execSQL(
+                "INSERT INTO subscriptions (id, type, feedUrl, title, createdAt, enabled, failureCount, seenKeys, includeWords, excludeWords) " +
+                    "VALUES (1, 'SEARCH', 'https://example.com/q', 'robot', 5, 1, 0, '', '', '')"
+            )
+            execSQL(
+                "INSERT INTO subscription_items (id, subscriptionId, itemKey, url, fetchedAt, state) VALUES (7, 1, 'k', 'https://example.com/a', 10, 'NEW')"
+            )
+            close()
+        }
+
+        val connection = helper.runMigrationsAndValidate(35, listOf(MIGRATION_34_35))
+
+        // 既存の購読は絞らない(OFF)。既存の新着は判定していない(null)
+        connection.prepare("SELECT relevanceLevel FROM subscriptions WHERE id = 1").use { stmt ->
+            assertTrue(stmt.step())
+            assertEquals("OFF", stmt.getText(0))
+        }
+        connection.prepare("SELECT embedding, embeddingVersion, relevance, state FROM subscription_items WHERE id = 7").use { stmt ->
+            assertTrue(stmt.step())
+            assertTrue(stmt.isNull(0))
+            assertTrue(stmt.isNull(1))
+            assertTrue(stmt.isNull(2))
+            assertEquals("NEW", stmt.getText(3))
+        }
+        connection.close()
+    }
 }

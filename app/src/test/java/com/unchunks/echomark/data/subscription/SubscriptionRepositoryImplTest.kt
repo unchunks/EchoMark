@@ -7,19 +7,23 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.unchunks.components.feed.FeedFetcher
 import com.unchunks.components.testing.TestDispatcherProvider
 import com.unchunks.echomark.data.feed.FeedChecker
+import com.unchunks.echomark.data.feed.InboxRelevanceScorer
 import com.unchunks.echomark.data.feed.echoMarkFeedFetcher
 import com.unchunks.echomark.data.local.AppDatabase
 import com.unchunks.echomark.data.local.dao.SubscriptionDao
 import com.unchunks.echomark.data.local.entity.SubscriptionEntity
+import com.unchunks.echomark.data.local.entity.SubscriptionItemEntity
 import com.unchunks.echomark.domain.importer.ImportResult
 import com.unchunks.components.bookmarkfile.ImportedLink
 import com.unchunks.echomark.domain.repository.BookmarkRepository
 import com.unchunks.echomark.domain.subscription.MAX_SUBSCRIPTIONS
 import com.unchunks.echomark.domain.subscription.QueryKind
+import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscribeOutcome
 import com.unchunks.echomark.domain.subscription.SubscriptionType
 import com.unchunks.echomark.testing.FakeBookmarkRepository
+import com.unchunks.echomark.testing.FakeEmbeddingProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -48,6 +52,9 @@ class SubscriptionRepositoryImplTest {
 
     private val dispatchers = TestDispatcherProvider(Dispatchers.Unconfined)
 
+    /** 埋め込みの Fake(どの文も同じベクトル)。関連度は別のテストで確かめる */
+    private val embedding = FakeEmbeddingProvider()
+
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -60,7 +67,10 @@ class SubscriptionRepositoryImplTest {
     }
 
     private fun repositoryWith(fetcher: FeedFetcher) =
-        SubscriptionRepositoryImpl(dao, fetcher, FeedChecker(dao, fetcher, db.subscriptionItemDao()), db.subscriptionItemDao(), { bookmarks }, dispatchers)
+        SubscriptionRepositoryImpl(
+            dao, fetcher, FeedChecker(dao, fetcher, db.subscriptionItemDao()), db.subscriptionItemDao(), { bookmarks },
+            InboxRelevanceScorer(dao, db.subscriptionItemDao()) { embedding }, { embedding }, dispatchers
+        )
 
     @After
     fun tearDown() {
@@ -296,7 +306,10 @@ class SubscriptionRepositoryImplTest {
             val provider = TestDispatcherProvider(background)
             val fetcher = echoMarkFeedFetcher(OkHttpClient(), provider) { true }
             val itemDao = db.subscriptionItemDao()
-            val onBackground = SubscriptionRepositoryImpl(dao, fetcher, FeedChecker(dao, fetcher, itemDao), itemDao, { recording }, provider)
+            val onBackground = SubscriptionRepositoryImpl(
+                dao, fetcher, FeedChecker(dao, fetcher, itemDao), itemDao, { recording },
+                InboxRelevanceScorer(dao, itemDao) { embedding }, { embedding }, provider
+            )
 
             // 画面からは viewModelScope(メインスレッド)で呼ばれる。ここでは呼び出し元のテストのスレッドがその代わり
             onBackground.keep(listOf(itemId))
@@ -367,6 +380,35 @@ class SubscriptionRepositoryImplTest {
 
         repository.setFilter(id, "  ", "")
         assertTrue(repository.observeAll().first().single().filter.isEmpty)
+    }
+
+    @Test
+    fun 新しく追加する購読は関連度でふつうに絞る() = runBlocking {
+        repository.subscribeSearch(SearchSource.ARXIV, QueryKind.KEYWORDS, "robot")
+
+        assertEquals(RelevanceLevel.STANDARD, repository.observeAll().first().single().relevanceLevel)
+    }
+
+    @Test
+    fun 関連度が境目より低い新着は関連が低いとして分け_オフにすると分けない() = runBlocking {
+        val id = dao.insertIgnore(
+            SubscriptionEntity(type = "SEARCH", feedUrl = "https://example.com/q", title = "robot", createdAt = 0L, relevanceLevel = "STANDARD")
+        )
+        val version = embedding.modelVersion
+        fun row(key: String, relevance: Double?, embeddingVersion: String?) = SubscriptionItemEntity(
+            subscriptionId = id, itemKey = key, url = "https://example.com/$key", title = key, fetchedAt = 1L, state = "NEW",
+            embedding = byteArrayOf(0), embeddingVersion = embeddingVersion, relevance = relevance
+        )
+        db.subscriptionItemDao().insertIgnore(
+            listOf(row("low", -1.0, version), row("high", 1.0, version), row("old-model", -1.0, "other-model"), row("unscored", null, null))
+        )
+
+        val low = repository.observeInbox().first().filter { it.lowRelevance }.map { it.title }
+        assertEquals(listOf("low"), low)
+
+        repository.setRelevanceLevel(id, RelevanceLevel.OFF)
+        assertTrue(repository.observeInbox().first().none { it.lowRelevance })
+        assertEquals(RelevanceLevel.OFF, repository.observeAll().first().single().relevanceLevel)
     }
 
     @Test

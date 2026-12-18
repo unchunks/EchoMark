@@ -8,7 +8,9 @@ import com.unchunks.components.feed.FeedFetcher
 import com.unchunks.components.feed.FeedParser
 import com.unchunks.components.feed.FeedResponse
 import com.unchunks.components.feed.ParsedFeed
+import com.unchunks.components.embedding.EmbeddingProvider
 import com.unchunks.echomark.data.feed.FeedChecker
+import com.unchunks.echomark.data.feed.InboxRelevanceScorer
 import com.unchunks.echomark.data.local.dao.SubscriptionDao
 import com.unchunks.echomark.data.local.dao.SubscriptionItemDao
 import com.unchunks.echomark.data.local.entity.SubscriptionEntity
@@ -23,6 +25,8 @@ import com.unchunks.echomark.domain.subscription.InboxItem
 import com.unchunks.echomark.domain.subscription.InboxState
 import com.unchunks.echomark.domain.subscription.MAX_SUBSCRIPTIONS
 import com.unchunks.echomark.domain.subscription.QueryKind
+import com.unchunks.echomark.domain.subscription.Relevance
+import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscribeOutcome
 import com.unchunks.echomark.domain.subscription.Subscription
@@ -45,6 +49,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
     private val checker: FeedChecker,
     private val itemDao: SubscriptionItemDao,
     private val bookmarkRepository: Lazy<BookmarkRepository>,
+    private val scorer: InboxRelevanceScorer,
+    private val embeddingProvider: Lazy<EmbeddingProvider>,
     private val dispatcherProvider: DispatcherProvider
 ) : SubscriptionRepository {
 
@@ -76,7 +82,9 @@ class SubscriptionRepositoryImpl @Inject constructor(
                 feedUrl = feedUrl,
                 title = feed.title,
                 siteUrl = feed.siteUrl,
-                createdAt = System.currentTimeMillis()
+                createdAt = System.currentTimeMillis(),
+                // 新しく追加する購読は、AI の関連度で絞る(残した・捨てた傾向も学ぶ)
+                relevanceLevel = RelevanceLevel.STANDARD.name
             )
         )
         if (id == -1L) SubscribeOutcome.Duplicate(feed.title) else SubscribeOutcome.Added(id, feed.title, type)
@@ -99,7 +107,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
                     feedUrl = valid.feedUrl,
                     title = valid.title,
                     siteUrl = valid.siteUrl,
-                    createdAt = System.currentTimeMillis()
+                    createdAt = System.currentTimeMillis(),
+                    relevanceLevel = RelevanceLevel.STANDARD.name
                 )
             )
             if (id == -1L) SubscribeOutcome.Duplicate(title) else SubscribeOutcome.Added(id, title, source.subscriptionType)
@@ -147,6 +156,12 @@ class SubscriptionRepositoryImpl @Inject constructor(
         dao.setFilter(id, FeedFilter.encode(FeedFilter.parse(include)), FeedFilter.encode(FeedFilter.parse(exclude)))
     }
 
+    override suspend fun setRelevanceLevel(id: Long, level: RelevanceLevel) = withContext(dispatcherProvider.io) {
+        dao.setRelevanceLevel(id, level.name)
+        scorer.scorePending(id)
+        Unit
+    }
+
     override suspend fun remove(id: Long) = withContext(dispatcherProvider.io) {
         dao.delete(id)
     }
@@ -156,13 +171,17 @@ class SubscriptionRepositoryImpl @Inject constructor(
      * フィードの XML を読むのは重く(1件で数 MB・最大 100 件)、メインスレッドで読むと画面が止まる
      */
     override suspend fun checkNow(id: Long?): FeedCheckSummary = withContext(dispatcherProvider.io) {
-        if (id == null) checker.checkAll(manual = true) else checker.checkOne(id)
+        val summary = if (id == null) checker.checkAll(manual = true) else checker.checkOne(id)
+        scorer.scorePending(id)
+        summary
     }
 
     override fun observeInbox(): Flow<List<InboxItem>> =
         combine(itemDao.observeNew(), dao.observeAll()) { items, subscriptions ->
             val byId = subscriptions.associateBy { it.id }
-            items.mapNotNull { item -> byId[item.subscriptionId]?.let { item.toDomain(it) } }
+            // 関連が低いかは、今の埋め込みモデルの版と基準で決める(モデルを替えたら、作り直すまで判定しない)
+            val profile = embeddingProvider.get().profile
+            items.mapNotNull { item -> byId[item.subscriptionId]?.let { item.toDomain(it, profile.modelVersion, profile.minRagSimilarity) } }
         }.flowOn(dispatcherProvider.io)
 
     override fun observeInboxCount(): Flow<Int> = itemDao.observeNewCount().flowOn(dispatcherProvider.io)
@@ -202,11 +221,14 @@ internal fun SubscriptionEntity.toDomain(): Subscription = Subscription(
     lastCheckedAt = lastCheckedAt,
     failureCount = failureCount,
     lastError = lastError,
-    filter = FeedFilter(FeedFilter.decode(includeWords), FeedFilter.decode(excludeWords))
+    filter = FeedFilter(FeedFilter.decode(includeWords), FeedFilter.decode(excludeWords)),
+    relevanceLevel = RelevanceLevel.of(relevanceLevel)
 )
 
-internal fun SubscriptionItemEntity.toDomain(subscription: SubscriptionEntity): InboxItem {
+internal fun SubscriptionItemEntity.toDomain(subscription: SubscriptionEntity, modelVersion: String, baseline: Double): InboxItem {
     val type = SubscriptionType.entries.firstOrNull { it.name == subscription.type } ?: SubscriptionType.RSS
+    val level = RelevanceLevel.of(subscription.relevanceLevel)
+    val current = relevance?.takeIf { embeddingVersion == modelVersion }
     return InboxItem(
         id = id,
         subscriptionId = subscriptionId,
@@ -217,6 +239,8 @@ internal fun SubscriptionItemEntity.toDomain(subscription: SubscriptionEntity): 
         title = title,
         summary = summary,
         publishedAt = publishedAt,
-        fetchedAt = fetchedAt
+        fetchedAt = fetchedAt,
+        relevance = current,
+        lowRelevance = level != RelevanceLevel.OFF && current != null && current < Relevance.threshold(baseline, level)
     )
 }

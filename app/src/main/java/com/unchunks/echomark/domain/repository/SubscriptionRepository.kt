@@ -3,6 +3,7 @@ package com.unchunks.echomark.domain.repository
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.InboxItem
 import com.unchunks.echomark.domain.subscription.QueryKind
+import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.subscription.SearchSource
 import com.unchunks.echomark.domain.subscription.SubscribeOutcome
 import com.unchunks.echomark.domain.subscription.Subscription
@@ -32,6 +33,12 @@ interface SubscriptionRepository {
      * 空にすると絞り込まない。これまでに見送った記事は、さかのぼって保存しない
      */
     suspend fun setFilter(id: Long, include: String, exclude: String)
+
+    /**
+     * AI の関連度で絞る強さを変える。オンにしたら、まだ判定していない新着の関連度をすぐに付ける
+     * (埋め込みを作れなければ付けずに終える)
+     */
+    suspend fun setRelevanceLevel(id: Long, level: RelevanceLevel)
 
     /** 購読をやめる。保存済みのブックマークは残る */
     suspend fun remove(id: Long)
