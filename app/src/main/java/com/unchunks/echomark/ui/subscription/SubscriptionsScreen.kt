@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -94,7 +95,8 @@ fun SubscriptionsScreen(onBack: () -> Unit, viewModel: SubscriptionViewModel = h
         }
     ) { innerPadding ->
         SubscriptionsContent(
-            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            // 入力欄にキーボードが重ならないよう、スクロールする範囲をキーボードの上までにする(入力中の欄はその中へ寄せられる)
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding(),
             state = state,
             onAdd = viewModel::add,
             onAddSearch = viewModel::addSearch,

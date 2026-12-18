@@ -21,10 +21,13 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.unchunks.echomark.domain.repository.DesignStyle
 import com.unchunks.echomark.ui.theme.EchoMarkDesign
@@ -163,6 +167,21 @@ private fun AppContentScaffold(
 @Composable
 fun bottomBarAwareContentInsets(): WindowInsets =
     ScaffoldDefaults.contentWindowInsets.add(WindowInsets(bottom = LocalBottomBarOverlap.current))
+
+/**
+ * [bottomBarAwareContentInsets] の Scaffold の余白から、重ねたボトムバーに覆われる分([LocalBottomBarOverlap])を除く。
+ * 一覧はこの余白で置き、覆われる分は contentPadding で空ける(中身がガラスのボトムバーの裏を通るように)
+ */
+@Composable
+fun PaddingValues.withoutBottomBarOverlap(): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = calculateStartPadding(direction),
+        top = calculateTopPadding(),
+        end = calculateEndPadding(direction),
+        bottom = (calculateBottomPadding() - LocalBottomBarOverlap.current).coerceAtLeast(0.dp)
+    )
+}
 
 /**
  * この要素が描く中身を [layer] にも記録する([GlassNavigationBar] が裏の中身として、ぼかして描き直す)。

@@ -10,12 +10,17 @@ import com.unchunks.echomark.domain.model.Tag
 import com.unchunks.echomark.domain.repository.DesignStyle
 import com.unchunks.echomark.domain.repository.LlmBackend
 import com.unchunks.echomark.domain.repository.RediscoverSettings
+import com.unchunks.echomark.domain.subscription.InboxItem
+import com.unchunks.echomark.domain.subscription.SubscriptionType
 import com.unchunks.echomark.testing.aiTasks
 import com.unchunks.echomark.ui.bookmark.BookmarkListCallbacks
 import com.unchunks.echomark.ui.bookmark.BookmarkListContent
 import com.unchunks.echomark.ui.bookmark.BookmarkListUiState
 import com.unchunks.echomark.ui.bookmark.DesignIntroBanner
 import com.unchunks.echomark.ui.components.PreviewSamples
+import com.unchunks.echomark.ui.inbox.InboxActions
+import com.unchunks.echomark.ui.inbox.InboxContent
+import com.unchunks.echomark.ui.inbox.InboxUiState
 import com.unchunks.echomark.ui.navigation.EchoMarkAppScaffold
 import com.unchunks.echomark.ui.navigation.currentAdaptiveLayout
 import com.unchunks.echomark.ui.settings.AiSummary
@@ -134,6 +139,34 @@ class DesignStyleScreenshotTest {
     fun librarySoft() = screenshot.captureScreenLightDark(
         "design_soft_library", heightDp = 860, designStyle = DesignStyle.SOFT
     ) { LibraryFrame() }
+
+    private val inboxState = InboxUiState(
+        loaded = true,
+        hasSubscriptions = true,
+        items = (1..6L).map { i ->
+            InboxItem(
+                id = i, subscriptionId = 1, subscriptionTitle = "開発ブログ", subscriptionType = SubscriptionType.RSS, source = null,
+                url = "https://blog.example.com/entry/$i", title = "Compose のリストを速くするために見直したこと その $i",
+                summary = "一覧のスクロールが重い原因を調べて、安定した型と key を見直しました。",
+                publishedAt = now - i * 60 * 60 * 1000L, fetchedAt = now
+            )
+        }
+    )
+
+    /** クリアでは、開始画面の「新着」の一覧もガラスのボトムバーの裏を通る(下のカードがバー越しに透けて見える) */
+    @Test
+    fun inboxClear() = screenshot.captureScreenLightDark(
+        "design_clear_inbox", heightDp = 860, designStyle = DesignStyle.CLEAR
+    ) {
+        EchoMarkAppScaffold(
+            showNavigation = true,
+            selectedRoute = "inbox",
+            onNavigate = {},
+            navigation = currentAdaptiveLayout().navigation
+        ) { modifier ->
+            InboxContent(state = inboxState, actions = InboxActions(), modifier = modifier, nowMillis = now)
+        }
+    }
 
     @Test
     fun settingsClear() = screenshot.captureScreenLightDark(

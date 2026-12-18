@@ -1,8 +1,5 @@
 package com.unchunks.echomark.ui.bookmark
 
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.ui.platform.LocalLayoutDirection
 import com.unchunks.echomark.ui.navigation.LocalBottomBarOverlap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -60,10 +57,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.unchunks.echomark.ui.navigation.bottomBarAwareContentInsets
+import com.unchunks.echomark.ui.navigation.withoutBottomBarOverlap
 import com.unchunks.echomark.domain.bookmark.model.Bookmark
 import com.unchunks.echomark.domain.bookmark.model.BookmarkFilter
 import com.unchunks.echomark.domain.bookmark.model.BookmarkListDisplay
@@ -603,7 +600,7 @@ fun BookmarkListContent(
         Column(
             Modifier
                 // ガラスのボトムバーに覆われる分は、ここでは空けずに一覧の contentPadding で空ける(中身がバーの裏を通るように)
-                .padding(innerPadding.withoutBottom(LocalBottomBarOverlap.current))
+                .padding(innerPadding.withoutBottomBarOverlap())
                 .fillMaxSize()
         ) {
             if (!uiState.isSearchActive) {
@@ -855,16 +852,4 @@ private fun Modifier.ignoreListSidePadding(): Modifier = layout { measurable, co
     )
     val width = (placeable.width - side * 2).coerceIn(constraints.minWidth, constraints.maxWidth)
     layout(width, placeable.height) { placeable.placeRelative(-side, 0) }
-}
-
-/** [PaddingValues] の下から [amount] を引く(0 未満にはしない) */
-@Composable
-private fun PaddingValues.withoutBottom(amount: Dp): PaddingValues {
-    val direction = LocalLayoutDirection.current
-    return PaddingValues(
-        start = calculateStartPadding(direction),
-        top = calculateTopPadding(),
-        end = calculateEndPadding(direction),
-        bottom = (calculateBottomPadding() - amount).coerceAtLeast(0.dp)
-    )
 }

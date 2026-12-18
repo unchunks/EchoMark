@@ -62,8 +62,9 @@ internal object ChatPaneSession {
  * 2 画面表示になったとき、一覧の上にルートで開いていた詳細・会話を右側のペインへ移す
  * (1 画面で詳細を開いたまま折りたたみを開いた、通知から詳細を開いた、など)。移したら true。
  *
- * 一覧から開いたものだけを移す(すぐ下が一覧のとき)。チャットの引用など、別の画面から開いた詳細は
- * 戻る先を変えないよう、そのまま 1 つの画面として表示する。
+ * 一覧から開いたものだけを移す(すぐ下が一覧のとき)。通知・ウィジェットから開いたブックマークの詳細は
+ * 開始画面(「新着」)のすぐ上に積まれるので、ブックマークのタブを開いて右側に出す。チャットの引用など、
+ * 別の画面から開いた詳細は戻る先を変えないよう、そのまま 1 つの画面として表示する。
  */
 internal fun NavController.moveDetailRouteIntoPane(): Boolean {
     val current = currentBackStackEntry ?: return false
@@ -72,10 +73,11 @@ internal fun NavController.moveDetailRouteIntoPane(): Boolean {
     val previousRoute = previous.destination.route
     when (current.destination.route) {
         Routes.BOOKMARK_DETAIL -> {
-            if (previousRoute != BOOKMARKS_ROUTE) return false
+            if (previousRoute != BOOKMARKS_ROUTE && previousRoute != INBOX_ROUTE) return false
             val id = arguments.getLong(BookmarkDetailViewModel.ARG_BOOKMARK_ID, -1L).takeIf { it >= 0 } ?: return false
             popBackStack()
-            previous.savedStateHandle[PaneSelection.KEY_BOOKMARK_ID] = id
+            if (previousRoute == INBOX_ROUTE) navigateToTopLevel(BOOKMARKS_ROUTE)
+            getBackStackEntry(BOOKMARKS_ROUTE).savedStateHandle[PaneSelection.KEY_BOOKMARK_ID] = id
         }
         CHAT_CONVERSATION_ROUTE -> {
             if (previousRoute != CHAT_ROUTE) return false
