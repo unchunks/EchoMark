@@ -54,7 +54,7 @@ import com.unchunks.echomark.ui.design.EchoMarkOutlinedButton
 
 /**
  * 空状態。大きめのアイコン(響きを表す同心円つき)・タイトル・説明・次の行動ボタンを中央に並べる。
- * [actionLabel] と [onAction] の両方があるときだけボタンを出す。
+ * [actionLabel] と [onAction] の両方があるときだけボタンを出す。[actionEnabled] が false の間は押せない(処理中など)。
  */
 @Composable
 fun EmptyState(
@@ -64,7 +64,8 @@ fun EmptyState(
     description: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
-    actionIcon: ImageVector? = null
+    actionIcon: ImageVector? = null,
+    actionEnabled: Boolean = true
 ) {
     StateLayout(
         modifier = modifier,
@@ -80,7 +81,7 @@ fun EmptyState(
         description = description
     ) {
         if (actionLabel != null && onAction != null) {
-            EchoMarkButton(onClick = onAction) {
+            EchoMarkButton(onClick = onAction, enabled = actionEnabled) {
                 if (actionIcon != null) {
                     Icon(actionIcon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
