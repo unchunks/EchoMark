@@ -1,5 +1,11 @@
 package com.unchunks.echomark.ui.subscription
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import com.unchunks.echomark.ui.design.designSegmentColors
 import com.unchunks.echomark.ui.design.designSegmentShape
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +37,7 @@ import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.RssFeed
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -58,6 +65,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.MAX_NEW_ITEMS_PER_FEED
 import com.unchunks.echomark.domain.subscription.QueryKind
@@ -88,6 +97,8 @@ import com.unchunks.echomark.ui.design.EchoMarkTopAppBar
 @Composable
 fun SubscriptionsScreen(onBack: () -> Unit, viewModel: SubscriptionViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     Scaffold(
         topBar = {
             EchoMarkTopAppBar(
@@ -111,6 +122,15 @@ fun SubscriptionsScreen(onBack: () -> Unit, viewModel: SubscriptionViewModel = h
             onRemove = viewModel::remove,
             onSetFilter = viewModel::setFilter,
             onSetRelevanceLevel = viewModel::setRelevanceLevel,
+            onSetSchedule = { id, interval, notify ->
+                viewModel.setSchedule(id, interval, notify)
+                // 通知をオンにしたとき、許可が無ければ求める(断られても設定は残し、許可されてから届く)
+                if (notify && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
             onDismissMessage = viewModel::dismissMessage
         )
     }
@@ -131,10 +151,12 @@ fun SubscriptionsContent(
     initialMode: SubscribeMode = SubscribeMode.Site,
     initialSource: SearchSource = SearchSource.ARXIV,
     onSetFilter: (id: Long, include: String, exclude: String) -> Unit = { _, _, _ -> },
-    onSetRelevanceLevel: (id: Long, level: RelevanceLevel) -> Unit = { _, _ -> }
+    onSetRelevanceLevel: (id: Long, level: RelevanceLevel) -> Unit = { _, _ -> },
+    onSetSchedule: (id: Long, interval: CheckInterval, notify: Boolean) -> Unit = { _, _, _ -> }
 ) {
     var filterTarget by rememberSaveable { mutableStateOf<Long?>(null) }
     var relevanceTarget by rememberSaveable { mutableStateOf<Long?>(null) }
+    var scheduleTarget by rememberSaveable { mutableStateOf<Long?>(null) }
     var mode by rememberSaveable { mutableStateOf(initialMode) }
     var input by rememberSaveable { mutableStateOf("") }
     var searchSource by rememberSaveable { mutableStateOf(initialSource) }
@@ -153,6 +175,7 @@ fun SubscriptionsContent(
             text = "ブログや YouTube のチャンネルの新着、キーワード・タグに当てはまる新しい論文・ニュース・技術記事、" +
                 "GitHub のリリースが「新着」タブに届きます。残したものはブックマークになり、ページを取得して要約します。" +
                 "新着は毎晩(設定の夜間の時刻に)確認し、「充電中だけ」「Wi-Fi など従量課金でない接続のときだけ」の設定を守ります。" +
+                "購読の「⋮」の「確認の頻度と通知」で、6時間ごと・1時間ごとの確認と、新着の通知を選べます。" +
                 "1回に届くのは1つの購読から最大 $MAX_NEW_ITEMS_PER_FEED 件までで、超えた分は次の確認で届きます。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -249,6 +272,7 @@ fun SubscriptionsContent(
                     onSetEnabled = { onSetEnabled(subscription.id, it) },
                     onEditFilter = { filterTarget = subscription.id },
                     onEditRelevance = { relevanceTarget = subscription.id },
+                    onEditSchedule = { scheduleTarget = subscription.id },
                     onRemove = { removeTarget = subscription.id }
                 )
             }
@@ -281,6 +305,19 @@ fun SubscriptionsContent(
         }
     }
 
+    scheduleTarget?.let { id ->
+        state.subscriptions.firstOrNull { it.id == id }?.let { target ->
+            ScheduleDialog(
+                subscription = target,
+                onSave = { interval, notify ->
+                    scheduleTarget = null
+                    onSetSchedule(id, interval, notify)
+                },
+                onDismiss = { scheduleTarget = null }
+            )
+        }
+    }
+
     removeTarget?.let { id ->
         val target = state.subscriptions.firstOrNull { it.id == id }
         AlertDialog(
@@ -308,6 +345,7 @@ private fun SubscriptionRow(
     onSetEnabled: (Boolean) -> Unit,
     onEditFilter: () -> Unit,
     onEditRelevance: () -> Unit,
+    onEditSchedule: () -> Unit,
     onRemove: () -> Unit
 ) {
     Row(
@@ -340,7 +378,8 @@ private fun SubscriptionRow(
             )
             listOfNotNull(
                 filterLabel(subscription.filter),
-                subscription.relevanceLevel.takeIf { it != RelevanceLevel.OFF }?.let { "AI の関連度: ${it.label}" }
+                subscription.relevanceLevel.takeIf { it != RelevanceLevel.OFF }?.let { "AI の関連度: ${it.label}" },
+                scheduleLabel(subscription)
             ).forEach { label ->
                 Text(
                     text = label,
@@ -381,6 +420,14 @@ private fun SubscriptionRow(
                     onClick = {
                         menuOpen = false
                         onEditRelevance()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("確認の頻度と通知") },
+                    leadingIcon = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onEditSchedule()
                     }
                 )
                 DropdownMenuItem(
@@ -443,6 +490,64 @@ private fun RelevanceDialog(subscription: Subscription, onSelect: (RelevanceLeve
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("閉じる") } }
+    )
+}
+
+/** 確認の頻度と通知の一行(「6時間ごと・通知あり」)。毎晩・通知なし(既定)なら null */
+internal fun scheduleLabel(subscription: Subscription): String? {
+    val parts = buildList {
+        if (subscription.checkInterval != CheckInterval.NIGHTLY) add("確認: ${subscription.checkInterval.label}")
+        if (subscription.notify) add("通知あり")
+    }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString("・")
+}
+
+/** 確認の頻度と、新着を通知するかを選ぶダイアログ */
+@Composable
+private fun ScheduleDialog(subscription: Subscription, onSave: (CheckInterval, Boolean) -> Unit, onDismiss: () -> Unit) {
+    var interval by rememberSaveable { mutableStateOf(subscription.checkInterval) }
+    var notify by rememberSaveable { mutableStateOf(subscription.notify) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("「${subscription.title}」の確認の頻度と通知") },
+        text = {
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "毎晩より頻繁にすると、1時間ごとに期限が来た購読だけを確認します(「Wi-Fi など従量課金でない接続のときだけ」の設定は守り、" +
+                        "「充電中だけ」は見ません)。頻繁にすると、通信と電池を少し多く使います。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                CheckInterval.entries.forEach { item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = interval == item, role = Role.RadioButton, onClick = { interval = item })
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = interval == item, onClick = null)
+                        Text(item.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("新着を通知する", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "AI の関連度が低いものは数えません",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    EchoMarkSwitch(checked = notify, onCheckedChange = { notify = it })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(interval, notify) }) { Text("保存") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("キャンセル") } }
     )
 }
 

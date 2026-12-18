@@ -78,5 +78,13 @@ data class SubscriptionEntity(
      * 既定は OFF(DB v35 より前の購読は絞らない。新しく追加する購読は [com.unchunks.echomark.domain.subscription.RelevanceLevel.STANDARD])
      */
     @ColumnInfo(defaultValue = "'OFF'")
-    val relevanceLevel: String = "OFF"
+    val relevanceLevel: String = "OFF",
+
+    /** 確認の頻度([com.unchunks.echomark.domain.subscription.CheckInterval] の名前)。既定は毎晩 */
+    @ColumnInfo(defaultValue = "'NIGHTLY'")
+    val checkInterval: String = "NIGHTLY",
+
+    /** 新着が届いたら通知するか。既定はしない */
+    @ColumnInfo(defaultValue = "0")
+    val notify: Boolean = false
 )

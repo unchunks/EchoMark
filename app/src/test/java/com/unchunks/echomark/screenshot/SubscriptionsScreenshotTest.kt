@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.RelevanceLevel
 import com.unchunks.echomark.domain.subscription.SearchSource
@@ -92,7 +93,7 @@ class SubscriptionsScreenshotTest {
     @Test
     fun filter() = screenshot.captureLightDark("subscriptions_filter") {
         val filtered = subscriptions.take(2).mapIndexed { index, it ->
-            if (index == 0) it.copy(filter = FeedFilter(include = listOf("Kotlin", "Compose"), exclude = listOf("PR")), relevanceLevel = RelevanceLevel.STANDARD) else it
+            if (index == 0) it.copy(filter = FeedFilter(include = listOf("Kotlin", "Compose"), exclude = listOf("PR")), relevanceLevel = RelevanceLevel.STANDARD, checkInterval = CheckInterval.EVERY_6_HOURS, notify = true) else it
         }
         Content(SubscriptionsUiState(subscriptions = filtered))
     }

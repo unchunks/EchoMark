@@ -659,6 +659,27 @@ class BackupJsonTest {
     }
 
     @Test
+    fun 購読の確認の頻度と通知は書き出して読み戻せ_既定と古い版は毎晩で通知しない() {
+        val subscription = SubscriptionEntity(
+            type = "RSS", feedUrl = "https://example.com/feed", title = "t", createdAt = 1L, checkInterval = "HOURLY", notify = true
+        )
+
+        val decoded = BackupJson.decode(BackupJson.encode(sample.copy(subscriptions = listOf(subscription)))).data.subscriptions.single()
+        assertEquals("HOURLY", decoded.checkInterval)
+        assertTrue(decoded.notify)
+        val plain = BackupJson.encode(sample.copy(subscriptions = listOf(subscription.copy(checkInterval = "NIGHTLY", notify = false))))
+        assertFalse(plain.contains("checkInterval"))
+        assertFalse(plain.contains("\"notify\""))
+
+        val old = BackupJson.decode(
+            """{"format":"echomark-backup","version":25,"exportedAt":1,"subscriptions":[
+              {"type":"RSS","feedUrl":"https://example.com/a","title":"a","createdAt":5,"checkInterval":"EVERY_MINUTE"}]}"""
+        ).data.subscriptions.single()
+        assertEquals("NIGHTLY", old.checkInterval)
+        assertFalse(old.notify)
+    }
+
+    @Test
     fun 購読のAIの関連度で絞る強さは書き出して読み戻せ_オフと古い版と読めない値はオフ() {
         val subscription = SubscriptionEntity(
             type = "SEARCH", feedUrl = "https://hnrss.org/newest?q=rust", title = "rust", createdAt = 1L, relevanceLevel = "STRICT"

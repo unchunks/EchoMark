@@ -1,5 +1,6 @@
 package com.unchunks.echomark.domain.repository
 
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.InboxItem
 import com.unchunks.echomark.domain.subscription.QueryKind
@@ -39,6 +40,9 @@ interface SubscriptionRepository {
      * (埋め込みを作れなければ付けずに終える)
      */
     suspend fun setRelevanceLevel(id: Long, level: RelevanceLevel)
+
+    /** 確認の頻度と、新着を通知するかを変える。毎晩より頻繁に確認する購読があれば、1時間ごとの確認を登録する */
+    suspend fun setSchedule(id: Long, interval: CheckInterval, notify: Boolean)
 
     /** 購読をやめる。保存済みのブックマークは残る */
     suspend fun remove(id: Long)

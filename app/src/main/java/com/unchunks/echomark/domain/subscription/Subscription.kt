@@ -41,7 +41,11 @@ data class Subscription(
     /** 新着の絞り込み(含む語・除く語) */
     val filter: FeedFilter = FeedFilter(),
     /** AI の関連度で絞る強さ */
-    val relevanceLevel: RelevanceLevel = RelevanceLevel.OFF
+    val relevanceLevel: RelevanceLevel = RelevanceLevel.OFF,
+    /** 確認の頻度 */
+    val checkInterval: CheckInterval = CheckInterval.NIGHTLY,
+    /** 新着が届いたら通知するか */
+    val notify: Boolean = false
 ) {
     /** 検索の購読なら、検索するサイト。それ以外は null */
     val searchSource: SearchSource?

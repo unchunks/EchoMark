@@ -19,6 +19,7 @@ import com.unchunks.echomark.data.search.SearchFeeds
 import com.unchunks.components.bookmarkfile.ImportedLink
 import com.unchunks.echomark.domain.repository.BookmarkRepository
 import com.unchunks.echomark.domain.repository.SubscriptionRepository
+import com.unchunks.echomark.domain.subscription.CheckInterval
 import com.unchunks.echomark.domain.subscription.FeedCheckSummary
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.InboxItem
@@ -32,6 +33,7 @@ import com.unchunks.echomark.domain.subscription.SubscribeOutcome
 import com.unchunks.echomark.domain.subscription.Subscription
 import com.unchunks.echomark.domain.subscription.SubscriptionType
 import kotlinx.coroutines.CancellationException
+import com.unchunks.echomark.worker.FrequentFeedCheckSync
 import dagger.Lazy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -51,6 +53,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
     private val bookmarkRepository: Lazy<BookmarkRepository>,
     private val scorer: InboxRelevanceScorer,
     private val embeddingProvider: Lazy<EmbeddingProvider>,
+    private val frequentSync: Lazy<FrequentFeedCheckSync>,
     private val dispatcherProvider: DispatcherProvider
 ) : SubscriptionRepository {
 
@@ -150,6 +153,12 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
     override suspend fun setEnabled(id: Long, enabled: Boolean) = withContext(dispatcherProvider.io) {
         dao.setEnabled(id, enabled)
+        frequentSync.get().sync()
+    }
+
+    override suspend fun setSchedule(id: Long, interval: CheckInterval, notify: Boolean) = withContext(dispatcherProvider.io) {
+        dao.setSchedule(id, interval.name, notify)
+        frequentSync.get().sync()
     }
 
     override suspend fun setFilter(id: Long, include: String, exclude: String) = withContext(dispatcherProvider.io) {
@@ -164,6 +173,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
     override suspend fun remove(id: Long) = withContext(dispatcherProvider.io) {
         dao.delete(id)
+        frequentSync.get().sync()
     }
 
     /**
@@ -222,7 +232,9 @@ internal fun SubscriptionEntity.toDomain(): Subscription = Subscription(
     failureCount = failureCount,
     lastError = lastError,
     filter = FeedFilter(FeedFilter.decode(includeWords), FeedFilter.decode(excludeWords)),
-    relevanceLevel = RelevanceLevel.of(relevanceLevel)
+    relevanceLevel = RelevanceLevel.of(relevanceLevel),
+    checkInterval = CheckInterval.of(checkInterval),
+    notify = notify
 )
 
 internal fun SubscriptionItemEntity.toDomain(subscription: SubscriptionEntity, modelVersion: String, baseline: Double): InboxItem {
