@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Schedule
@@ -85,7 +86,7 @@ import com.unchunks.echomark.ui.design.EchoMarkTonalButton
 import com.unchunks.echomark.ui.design.DesignCard
 
 /** オンボーディングのページ数。 */
-const val ONBOARDING_PAGE_COUNT = 4
+const val ONBOARDING_PAGE_COUNT = 5
 
 /**
  * スキップ・ページインジケーター・「次へ」を並べる帯の最大幅。
@@ -186,8 +187,9 @@ fun OnboardingContent(
             ) { page ->
                 when (page) {
                     0 -> WelcomePage()
-                    1 -> SavePage()
-                    2 -> AiSetupPage(selected = uiState.aiChoice, onChoose = actions.onChooseAi)
+                    1 -> SubscribePage()
+                    2 -> SavePage()
+                    3 -> AiSetupPage(selected = uiState.aiChoice, onChoose = actions.onChooseAi)
                     else -> RediscoverPage(
                         settings = uiState.rediscover,
                         notificationDenied = notificationDenied,
@@ -369,9 +371,10 @@ private fun WelcomePage() {
     OnboardingPage(
         icon = Icons.Outlined.Bookmarks,
         title = "EchoMark へようこそ",
-        body = "保存した記事やメモを AI が整理して、忘れた頃にもう一度届けます。"
+        body = "購読したサイトやキーワードの新着が届き、残した記事やメモを AI が整理して、忘れた頃にもう一度届けます。"
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FeatureRow(Icons.Outlined.Inbox, "購読の新着が「新着」タブに届きます")
             FeatureRow(Icons.Outlined.AutoAwesome, "AI が要約とタグを自動で付けます")
             FeatureRow(Icons.Outlined.Forum, "言葉の意味で探せて、保存した内容に質問できます")
             FeatureRow(Icons.Outlined.NotificationsActive, "しばらく開いていないものを知らせます")
@@ -388,6 +391,22 @@ private fun FeatureRow(icon: ImageVector, text: String) {
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(text, style = MaterialTheme.typography.bodyLarge.japaneseParagraph())
+    }
+}
+
+/** アプリの中心の購読(「新着」タブ)の案内。最初に開く画面が「新着」なので、保存の方法より先に伝える */
+@Composable
+private fun SubscribePage() {
+    OnboardingPage(
+        icon = Icons.Outlined.Inbox,
+        title = "気になる新着が届く",
+        body = "ブログや YouTube のチャンネル、論文やニュースのキーワードを購読すると、新着が「新着」タブに届きます。"
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            StepRow(1, "「新着」タブの右上のボタンから購読を追加する")
+            StepRow(2, "届いた新着を「残す」か「捨てる」か決める")
+            StepRow(3, "残したものはブックマークになり、AI が要約します")
+        }
     }
 }
 

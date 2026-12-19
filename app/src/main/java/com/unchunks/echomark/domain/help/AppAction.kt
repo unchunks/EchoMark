@@ -86,7 +86,7 @@ enum class ProcessingOption(val title: String) {
 enum class AppScreen(val title: String) {
     INBOX("新着"),
     SUBSCRIPTIONS("購読の追加と管理"),
-    BOOKMARKS("ブックマーク"),
+    BOOKMARKS("保存済み"),
     ADD_BOOKMARK("ブックマークを追加"),
     UNREAD("未読のブックマーク"),
     NEW_CHAT("新しいチャット"),
