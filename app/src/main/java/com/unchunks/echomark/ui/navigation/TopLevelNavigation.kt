@@ -25,7 +25,7 @@ internal enum class TopLevelDestination(
 ) {
     /** 開始画面。購読で届いた新着(このアプリの中心) */
     INBOX(INBOX_ROUTE, "新着", Icons.Filled.Inbox, Icons.Outlined.Inbox),
-    // タブが5つになり「ブックマーク」では2行に折り返すので、タブの名前は短くする(画面の題名は「ブックマーク」のまま)
+    // タブが5つになり「ブックマーク」では2行に折り返すので、短い「保存済み」にする(画面の題名も同じにする)
     BOOKMARKS(BOOKMARKS_ROUTE, "保存済み", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks),
     CHAT(CHAT_ROUTE, "チャット", Icons.Filled.Forum, Icons.Outlined.Forum),
     EXPLORE(EXPLORE_ROUTE, "見つける", Icons.Filled.Explore, Icons.Outlined.Explore),

@@ -40,29 +40,32 @@ class OnboardingScreenshotTest {
     fun welcome() = screenshot.captureLightDark("onboarding_1_welcome") { Page(0) }
 
     @Test
-    fun save() = screenshot.captureLightDark("onboarding_2_save") { Page(1) }
+    fun subscribe() = screenshot.captureLightDark("onboarding_2_subscribe") { Page(1) }
 
     @Test
-    fun aiSetupNotChosen() = screenshot.captureLightDark("onboarding_3_ai") { Page(2) }
+    fun save() = screenshot.captureLightDark("onboarding_2_save") { Page(2) }
+
+    @Test
+    fun aiSetupNotChosen() = screenshot.captureLightDark("onboarding_3_ai") { Page(3) }
 
     @Test
     fun aiSetupLocalChosen() = screenshot.captureLightDark("onboarding_3_ai_local") {
-        Page(2, OnboardingUiState(aiChoice = AiSetupChoice.LOCAL))
+        Page(3, OnboardingUiState(aiChoice = AiSetupChoice.LOCAL))
     }
 
     /** AI を「端末内」に決めた後の最後のページ(ボタンが「AI の設定へ進む」になる) */
     @Test
     fun rediscoverAfterChoosingAi() = screenshot.captureLightDark("onboarding_4_rediscover") {
-        Page(3, OnboardingUiState(aiChoice = AiSetupChoice.LOCAL))
+        Page(4, OnboardingUiState(aiChoice = AiSetupChoice.LOCAL))
     }
 
     @Test
     fun rediscoverEnabled() = screenshot.captureLightDark("onboarding_4_rediscover_enabled") {
-        Page(3, OnboardingUiState(aiChoice = AiSetupChoice.LATER, rediscover = RediscoverSettings(enabled = true)))
+        Page(4, OnboardingUiState(aiChoice = AiSetupChoice.LATER, rediscover = RediscoverSettings(enabled = true)))
     }
 
     @Test
     fun rediscoverDenied() = screenshot.captureLightDark("onboarding_4_rediscover_denied") {
-        Page(3, notificationDenied = true)
+        Page(4, notificationDenied = true)
     }
 }
