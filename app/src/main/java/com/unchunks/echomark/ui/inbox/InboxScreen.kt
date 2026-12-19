@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Close
@@ -45,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -197,7 +199,24 @@ fun InboxContent(
 @Composable
 private fun InboxList(state: InboxUiState, actions: InboxActions, nowMillis: Long) {
     var showLow by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    // 一度出したカードが戻ってきたとき(「元に戻す」)は、一覧の位置を「何番目か」で保つ。
+    // LazyColumn は見ているカードの位置を保つため、そのままだと見ていたカードの上に戻ったカードが画面の外に隠れる。
+    // 新しく届いたカードは今までどおり(読んでいる所がずれないように)
+    val everShown = remember { mutableSetOf<Long>() }
+    val previous = remember { mutableSetOf<Long>() }
+    SideEffect {
+        val ids = state.items.map { it.id }
+        // SideEffect はこの回の配置(measure)より前に走るので、ここで頼めば戻った分がそのまま見える位置に入る
+        if (ids.any { it in everShown && it !in previous }) {
+            listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+        }
+        everShown += ids
+        previous.clear()
+        previous += ids
+    }
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().centeredMaxWidth(INBOX_MAX_WIDTH),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + LocalBottomBarOverlap.current),
         verticalArrangement = Arrangement.spacedBy(12.dp)
