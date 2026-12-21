@@ -90,7 +90,7 @@ internal fun ListTopBar(
     var overflowOpen by remember { mutableStateOf(false) }
     EchoMarkTopAppBar(
         // 文字が大きいときも単語の途中で折り返さず、1行に収めて省略する
-        title = { Text("ブックマーク", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Text("保存済み", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         scrollBehavior = scrollBehavior,
         actions = {
             IconButton(onClick = onSearchClick) {

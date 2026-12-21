@@ -172,7 +172,7 @@ class LargeScreenScreenshotTest {
 
     @Test
     fun onboardingAi() = screenshot.captureScreenLightDark("large_onboarding_3_ai", LARGE_WIDTH_DP, LARGE_HEIGHT_DP) {
-        Onboarding(2, OnboardingUiState(aiChoice = AiSetupChoice.LOCAL))
+        Onboarding(3, OnboardingUiState(aiChoice = AiSetupChoice.LOCAL))
     }
 
     @Test
@@ -226,7 +226,7 @@ class LargeScreenScreenshotTest {
     @Test
     @Config(qualifiers = LANDSCAPE_QUALIFIERS)
     fun onboardingAiLandscape() = screenshot.captureScreenLightDark("landscape_onboarding_3_ai", LANDSCAPE_WIDTH_DP, LANDSCAPE_HEIGHT_DP) {
-        Onboarding(2, OnboardingUiState(aiChoice = AiSetupChoice.LOCAL))
+        Onboarding(3, OnboardingUiState(aiChoice = AiSetupChoice.LOCAL))
     }
 
     @Test

@@ -261,7 +261,7 @@ internal object StoreScreens {
         OnboardingContent(
             uiState = OnboardingUiState(aiChoice = AiSetupChoice.LOCAL),
             actions = OnboardingActions(),
-            initialPage = 2
+            initialPage = 3
         )
     }
 

@@ -59,7 +59,7 @@ class BookmarkListTopBarTest {
         composeRule.onNode(hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performTouchInput { swipeUp() }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("ブックマーク").assertIsNotDisplayedOrMissing()
+        composeRule.onNodeWithText("保存済み").assertIsNotDisplayedOrMissing()
 
         // お気に入りで絞り込んだら 0 件だった(空状態はスクロールしない)
         composeRule.runOnIdle {
@@ -67,7 +67,7 @@ class BookmarkListTopBarTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("ブックマーク").assertIsDisplayed()
+        composeRule.onNodeWithText("保存済み").assertIsDisplayed()
     }
 
     @Test
