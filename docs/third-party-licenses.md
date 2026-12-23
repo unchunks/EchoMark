@@ -1,6 +1,6 @@
 # サードパーティのライセンス
 
-アプリ(release)に同梱されるライブラリ・モデルの出典とライセンスの記録。設定画面の「オープンソースライセンス」(`ui/settings/SettingsDialogs.kt` の `OPEN_SOURCE_LIBRARIES` / `NON_OPEN_SOURCE_COMPONENTS`)は、この記録をプロジェクトごとにまとめたもの。依存や同梱するモデル・素材を変えたら、両方を直す。
+アプリ(release)に同梱されるライブラリ・モデルの出典とライセンスの記録。設定画面の「オープンソースライセンス」(`ui/settings/LicensesDialog.kt`)は、この記録をプロジェクトごとにまとめたもの。依存や同梱するモデル・素材を変えたら、両方と、全文(`app/src/main/assets/licenses/`)を直す。
 
 - 確認日: 2026-10-19
 - 対象: `refactor/app-cleanup`(13ed26b)の依存。`releaseRuntimeClasspath` の 287 個
@@ -156,7 +156,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | 画面の表示 | 地図の右下に、帰属表示を常に出す(`MapAttribution`)。MapLibre の組み込みの帰属表示(ボタンで開く形)は使わない | 見た目は Robolectric のスクリーンショットで確かめた(`places_tile_map`)。リンクを押して外のブラウザが開くことは**実機で確かめていない** |
 | 送られる情報 | 見ている範囲のタイルの番号(z/x/y)・スタイルと文字・アイコンの取得・端末の IP アドレス・User-Agent(`EchoMark/<版> (Android; +https://github.com/unchunks/EchoMark)`) | ブックマークのタイトル・URL・メモ・場所の名前・座標は、地図の中(端末の中)の GeoJSON にだけ置き、どこにも送らない(`PlacesTileMapTest` で、点にこれらが入らないことを確かめた)。MapLibre の jar とネイティブライブラリに、利用状況の送信らしい文字列・クラスが無いことをローカルで調べたが、公式の文書にテレメトリーの方針は**書かれていない**ので、実機での通信の確認(プロキシなど)を勧める |
 
-## ライブラリに含まれる部品(画面には載せていない)
+## ライブラリに含まれる部品(画面では「ライブラリに付いている通知」などに出る)
 
 画面は artifact(POM)の単位でまとめている。artifact の中に入っている、別のライセンスの部品は次のとおり。
 
@@ -176,10 +176,17 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - ObjectBox の Gradle プラグイン: GNU GPL v3(<https://objectbox.io/faq/>)。注釈処理はビルドのログに「Licensed under GNU Affero General Public License, Version 3」と出す。生成されるコード(`MyObjectBox.java` など)にはライセンスの記載が無い。
 - Hilt・Room のコンパイラ、KSP、テストだけで使うもの(JUnit・Robolectric・Roborazzi・MockWebServer など)は `releaseRuntimeClasspath` に入らないので、この記録の対象外。
 
-## まだ対応していないこと
+## アプリでの載せ方(2026-12-23)
 
-- 画面にはライセンスの名前だけを出していて、ライセンス文の全文・著作権表示・NOTICE は出していない。Apache 2.0・MIT・BSD・OpenLDAP・SIL OFL はどれも、配布物に全文や著作権表示を含めることを求める。MediaPipe の NOTICE や ML Kit などの `third_party_licenses` の部品も、画面では見られない。
-- ML Kit の規約と MediaPipe の通知は、指標(metrics)を Google に送ることをユーザーに知らせるよう求めている。設定画面の「プライバシー」の説明には、まだ書いていない。
+- **全文**: 設定の「オープンソースライセンス」で項目を押すと出る。文面は `app/src/main/assets/licenses/` に置く。配布元の原文で、版の分かるものは使っている版のタグから取った。配布物(jar)にあるもの(jsoup・SLF4J)はその中のファイル、ObjectBox は公式ページ、Checker Framework は LICENSE.txt の MIT の部分。Standard Webhooks・Liberation・LMDB・MapLibre Gestures・Animal Sniffer は、既定のブランチのもの(版ごとの差は確かめていない)。
+- **ライブラリに付いている通知**(MediaPipe・LiteRT-LM・ML Kit・Jackson など): ビルドのときに、実際に入る版の配布物から取り出す(`app/build.gradle.kts` の `CollectLicenseNotices`)。同じ文面は1つにまとめる。
+- **指標(metrics)**: ML Kit と MediaPipe の指標は Google Data Transport で送られる。アプリは送信先の登録を外して送らないようにしている(`docs/offline-mode.md`)。Google Play 開発者サービスの中で動く画像のラベル付けは、その側から送られることがある。設定の「プライバシー」と `docs/privacy-policy.md` に書いた。
+  - 規約: <https://developers.google.com/ml-kit/terms>。送る項目: <https://developers.google.com/ml-kit/android-data-disclosure>(どちらも 2026-12-23 に確認)。
+
+## まだ確かめていないこと
+
+- PdfBox-Android のグリフ一覧と Unicode のデータのライセンス。
+- ObjectBox の Schedule A は、公式ページの文面のとおりに載せた(中で使う部品の版との対応は確かめていない)。
 
 ## 付録: 同梱される artifact の一覧
 

@@ -1,3 +1,6 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import java.util.zip.ZipFile
+
 plugins {
     // SDK・Java の版、release の R8 と署名、JVM テストの設定(components/android/build-logic)
     id("unchunks.android.application")
@@ -61,6 +64,52 @@ android {
         getByName("androidTest") {
             assets.directories.add("$projectDir/src/test/resources/eval")
         }
+    }
+}
+
+/**
+ * 依存の配布物(jar・aar)に入っている通知(NOTICE・中で使っている部品のライセンス文)を取り出す。設定の「オープンソースライセンス」が読む。
+ * 数 MB あり、版を上げるたびに変わるので、リポジトリには置かずビルドのたびに実際に入る版から作る。
+ */
+abstract class CollectLicenseNotices : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val artifacts: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun collect() {
+        val names = Regex("LICENSE|third_party_licenses\\.txt|THIRD_PARTY_NOTICE\\.txt|META-INF/([\\w-]*NOTICE(\\.\\w+)?|thirdparty-LICENSE)")
+        val dir = outputDir.get().asFile.resolve("license-notices")
+        dir.deleteRecursively()
+        dir.mkdirs()
+        // 同じ文面(ML Kit の部品どうしなど)は、名前の順で最初の1つだけにする
+        val seen = mutableSetOf<String>()
+        artifacts.files.filter { it.extension == "jar" || it.extension == "aar" }.sortedBy { it.name }.forEach { artifact ->
+            val texts = ZipFile(artifact).use { zip ->
+                zip.entries().asSequence().filter { names.matches(it.name) }.sortedBy { it.name }
+                    .map { entry -> zip.getInputStream(entry).bufferedReader().readText().trim() }
+                    .filter { it.isNotEmpty() && seen.add(it) }.toList()
+            }
+            if (texts.isNotEmpty()) {
+                dir.resolve("${artifact.nameWithoutExtension}.txt").writeText(texts.joinToString("\n\n${"=".repeat(75)}\n\n") + "\n")
+            }
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val collect = tasks.register<CollectLicenseNotices>("collect${variant.name.replaceFirstChar(Char::uppercase)}LicenseNotices") {
+            artifacts.from(
+                variant.runtimeConfiguration.incoming.artifactView {
+                    componentFilter { it is ModuleComponentIdentifier }
+                }.files
+            )
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(collect, CollectLicenseNotices::outputDir)
     }
 }
 
