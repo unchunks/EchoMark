@@ -1,7 +1,7 @@
 {
   "topics": [
     {
-      "topic": "retrieval augmented generation",
+      "topic": "retrieval augmented generation", "short": "RAG",
       "relevant": [
         {
           "title": "Adaptive Chunking for Retrieval-Augmented Generation",
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "topic": "大規模言語モデル 推論 高速化",
+      "topic": "大規模言語モデル 推論 高速化", "short": "LLM",
       "relevant": [
         {
           "title": "投機的デコードで LLM の応答を2倍速くする",
@@ -87,7 +87,7 @@
       ]
     },
     {
-      "topic": "Kotlin Android",
+      "topic": "Kotlin Android", "short": "Kotlin",
       "relevant": [
         {
           "title": "Kotlin 2.4 の新機能まとめ",
@@ -130,7 +130,7 @@
       ]
     },
     {
-      "topic": "ロボット 強化学習",
+      "topic": "ロボット 強化学習", "short": "ロボット",
       "relevant": [
         {
           "title": "四足歩行ロボットが強化学習で階段を上る",
@@ -173,7 +173,7 @@
       ]
     },
     {
-      "topic": "宇宙 望遠鏡",
+      "topic": "宇宙 望遠鏡", "short": "宇宙",
       "relevant": [
         {
           "title": "宇宙望遠鏡が最も遠い銀河を観測",
@@ -216,7 +216,7 @@
       ]
     },
     {
-      "topic": "糖尿病 治療",
+      "topic": "糖尿病 治療", "short": "糖尿病",
       "relevant": [
         {
           "title": "2型糖尿病の新しい注射薬の臨床試験",
@@ -259,7 +259,7 @@
       ]
     },
     {
-      "topic": "電気自動車 電池",
+      "topic": "電気自動車 電池", "short": "電気自動車",
       "relevant": [
         {
           "title": "全固体電池の量産に向けた新工場",
@@ -302,7 +302,7 @@
       ]
     },
     {
-      "topic": "Security vulnerability",
+      "topic": "Security vulnerability", "short": "脆弱性",
       "relevant": [
         {
           "title": "広く使われる圧縮ライブラリに深刻な脆弱性",
@@ -344,5 +344,19 @@
         }
       ]
     }
+  ],
+  "general": [
+    {"title": "日経平均が3日続伸、防衛関連株に買い", "summary": "終値は前日より高く、年初来の高値に近づいた。短期の過熱に注意する声もある。"},
+    {"title": "証券会社から取引を止められるまでの話", "summary": "自動売買で利益を出した個人投資家が、口座が制限されるまでの経緯を振り返る。"},
+    {"title": "冬の鍋に合う白菜の選び方", "summary": "芯の切り口と葉の巻き方で、甘い白菜を見分けるこつを農家に聞いた。"},
+    {"title": "県知事選、現職が3選を決める", "summary": "投票率は前回を下回った。物価高への対策と子育て支援が争点になった。"},
+    {"title": "年末の高速道路、渋滞のピークは29日", "summary": "下りの混雑は朝の6時から始まる見込み。時間をずらした利用を呼びかけている。"},
+    {"title": "新人が3か月で辞めない職場の作り方", "summary": "最初の面談で聞くことと、任せる仕事の順番を人事の担当者が紹介する。"},
+    {"title": "人気漫画の実写映画、来年夏に公開", "summary": "主演と監督が発表された。原作の最初の5巻をもとにした物語になる。"},
+    {"title": "サッカー日本代表、強豪と引き分け", "summary": "後半の終了間際に追いついた。監督は守備の立て直しを課題に挙げた。"},
+    {"title": "賃貸の更新料は払うべきか", "summary": "契約書の書き方と、大家と話し合うときの進め方を弁護士が解説する。"},
+    {"title": "猫が夜中に走り回る理由", "summary": "獣医師によると、狩りの習性と昼間の運動不足が関係しているという。"},
+    {"title": "Remote work and the four-day week", "summary": "Companies that cut a working day report similar output and fewer resignations."},
+    {"title": "A short history of the paperback", "summary": "How cheap printing changed who could buy novels, and what they chose to read."}
   ]
 }
