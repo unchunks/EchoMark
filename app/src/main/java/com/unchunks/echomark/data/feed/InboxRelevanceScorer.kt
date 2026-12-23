@@ -25,6 +25,8 @@ import javax.inject.Inject
  *
  * - テーマ: サイトの検索の購読はキーワード(タイトル)、ほかは含む語。どちらも無く、残した記事も無ければ判定しない
  * - 残した・捨てた記事の埋め込みは受信箱の行に残っている(30 日)ので、それを傾向として使う
+ * - 新しい記事を判定するときに、まだ並んでいる判定済みの新着も、最新の残した・捨てた傾向で付け直す(埋め込みは使い回す)。
+ *   残す・捨てるを押すたびには付け直さない(仕分けの途中でカードが別の欄へ動くと、押し間違えるため)
  * - 埋め込みを作れない(モデルが無い・キーが無い・オフライン)ときは、何もせずに終える(新着はそのまま並ぶ)
  */
 class InboxRelevanceScorer @Inject constructor(
@@ -62,9 +64,14 @@ class InboxRelevanceScorer @Inject constructor(
         val dismissed = judged.filter { it.state == InboxState.DISMISSED.name }.mapNotNull { it.embedding?.toVector() }
         val topic = topicText(subscription)?.let { provider.embedQuery(it) }
         val documentOffset = EmbeddingModels.documentSimilarityOffset(provider.profile)
+        fun relevanceOf(vector: FloatArray) = Relevance.score(vector, topic, kept, dismissed, documentOffset)
+        for (item in itemDao.getScored(subscription.id, version)) {
+            val relevance = relevanceOf(item.embedding?.toVector() ?: continue)
+            if (relevance != item.relevance) itemDao.updateRelevance(item.id, relevance)
+        }
         for (item in pending) {
             val vector = provider.embedDocument(textOf(item))
-            itemDao.setRelevance(item.id, vector.toBytes(), version, Relevance.score(vector, topic, kept, dismissed, documentOffset))
+            itemDao.setRelevance(item.id, vector.toBytes(), version, relevanceOf(vector))
         }
         return pending.size
     }

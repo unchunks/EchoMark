@@ -48,6 +48,13 @@ interface SubscriptionItemDao {
     )
     suspend fun getUnscored(subscriptionId: Long, version: String, limit: Int): List<SubscriptionItemEntity>
 
+    /** [subscriptionId] の新着のうち、今のモデル [version] の埋め込みがある(判定済みの)もの。傾向が変わったときに付け直すのに使う */
+    @Query("SELECT * FROM subscription_items WHERE subscriptionId = :subscriptionId AND state = 'NEW' AND embeddingVersion = :version ORDER BY id")
+    suspend fun getScored(subscriptionId: Long, version: String): List<SubscriptionItemEntity>
+
+    @Query("UPDATE subscription_items SET relevance = :relevance WHERE id = :id")
+    suspend fun updateRelevance(id: Long, relevance: Double?)
+
     /** [subscriptionId] で残した・捨てたもののうち、今のモデルの埋め込みがあるもの(新しく決めた順。傾向を学ぶのに使う) */
     @Query(
         "SELECT * FROM subscription_items WHERE subscriptionId = :subscriptionId AND state IN ('KEPT', 'DISMISSED') " +
