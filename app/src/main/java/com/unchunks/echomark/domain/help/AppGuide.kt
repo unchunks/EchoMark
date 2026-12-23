@@ -23,11 +23,35 @@ object AppGuide {
         GuideSection(
             id = "overview",
             title = "EchoMark でできること",
-            body = "保存した記事・動画・メモ・ファイルを AI が要約し、タグとカテゴリを付けて整理します。" +
+            body = "購読したサイトやキーワードの新着が「新着」タブに届き、残したものがブックマークになります。" +
+                "保存した記事・動画・メモ・ファイルは AI が要約し、タグとカテゴリを付けて整理します。" +
                 "あとから意味で検索したり、チャットで保存内容について質問したりできます。" +
                 "画面の下(タブレットでは左)に「新着」「保存済み」「チャット」「見つける」「設定」のタブがあります。",
             keywords = listOf("概要", "使い方", "何ができる", "タブ", "はじめて"),
-            actions = listOf("open_bookmarks", "open_chat", "open_explore", "open_settings")
+            actions = listOf("open_inbox", "open_bookmarks", "open_chat", "open_explore", "open_settings")
+        ),
+        GuideSection(
+            id = "subscribe",
+            title = "購読を追加する・設定する",
+            body = "「新着」タブの右上の「購読の追加と管理」で購読を追加します。" +
+                "ブログや YouTube のチャンネルは URL を、論文・ニュース・技術記事・GitHub のリリースはキーワードやタグなどを入れます。" +
+                "追加した購読の「⋮」のメニューから、タイトルに含む語・除く語で選ぶ「絞り込み」、テーマに近いかで分ける「AI の関連度」、" +
+                "毎晩・6時間ごと・1時間ごとと新着の通知を選ぶ「確認の頻度と通知」、「購読をやめる」を使えます。",
+            keywords = listOf(
+                "購読", "フィード", "RSS", "YouTube", "チャンネル", "論文", "arXiv", "ニュース", "GitHub", "キーワード",
+                "絞り込み", "頻度", "新着の通知", "自動で集め"
+            ),
+            actions = listOf("open_subscriptions", "open_inbox")
+        ),
+        GuideSection(
+            id = "inbox",
+            title = "「新着」タブ(残す・捨てる)",
+            body = "購読の新着は「新着」タブに届きます。「残す」を押すとブックマークになり、AI が要約します。" +
+                "「捨てる」を押すと一覧から消え、直後なら「元に戻す」で戻せます。右上の更新ボタンですぐに確認できます。" +
+                "「AI の関連度」がオンの購読は、テーマや残した・捨てた記事と比べて、関連が低いものを下の「関連が低い」の欄に分けます(消しません)。" +
+                "これには検索用の埋め込みモデルが要ります。手を付けていない新着は 60 日で消えます。",
+            keywords = listOf("新着", "残す", "捨てる", "受信箱", "元に戻す", "関連度", "関連が低い", "届かない"),
+            actions = listOf("open_inbox", "open_subscriptions")
         ),
         GuideSection(
             id = "save-share",
@@ -156,7 +180,8 @@ object AppGuide {
             id = "notification",
             title = "再発見通知",
             body = "30日以上開いていないブックマークを週に1回お知らせします。" +
-                "「設定」の「通知」の欄の「再発見通知」でオン・オフと、曜日・時刻を変えられます。",
+                "「設定」の「通知」の欄の「再発見通知」でオン・オフと、曜日・時刻を変えられます。" +
+                "購読の新着の通知は別で、購読ごとの「確認の頻度と通知」で選びます。",
             keywords = listOf("通知", "お知らせ", "再発見", "曜日", "時刻", "届かない"),
             actions = listOf("open_settings")
         ),
@@ -171,10 +196,9 @@ object AppGuide {
         ),
         GuideSection(
             id = "import",
-            title = "他のサービスからの取り込みと購読",
-            body = "「設定」の「データ管理」の「他のサービスから取り込む」で、Pocket・Raindrop.io・ブラウザなどの書き出しファイルを取り込めます。" +
-                "「購読(RSS・論文・ニュースなど)」で、フィードの新しい記事を自動で取り込めます。",
-            keywords = listOf("取り込む", "インポート", "Pocket", "Raindrop", "ブラウザ", "ブックマーク", "RSS", "購読", "フィード"),
+            title = "他のサービスからの取り込み",
+            body = "「設定」の「データ管理」の「他のサービスから取り込む」で、Pocket・Raindrop.io・ブラウザなどの書き出しファイルを取り込めます。",
+            keywords = listOf("取り込む", "インポート", "Pocket", "Raindrop", "ブラウザ", "ブックマーク"),
             actions = listOf("open_settings")
         ),
         GuideSection(

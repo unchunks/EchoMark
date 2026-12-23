@@ -185,7 +185,7 @@ fun InboxContent(
                     icon = Icons.Outlined.Inbox,
                     title = "新着はありません",
                     modifier = emptyModifier,
-                    description = "購読の新着は毎晩確認します。右上の更新ボタンで、いますぐ確認することもできます。",
+                    description = "購読の新着は、購読ごとに選んだ頻度(初めは毎晩)で確認します。右上の更新ボタンで、いますぐ確認することもできます。",
                     actionLabel = "いま確認する",
                     onAction = actions.onCheckNow,
                     actionEnabled = !state.checking
