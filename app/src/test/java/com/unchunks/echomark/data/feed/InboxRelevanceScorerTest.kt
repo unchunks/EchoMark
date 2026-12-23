@@ -154,6 +154,30 @@ class InboxRelevanceScorerTest {
     }
 
     @Test
+    fun 新しい記事が届いたら_並んでいる新着も最新の傾向で付け直す() = runBlocking {
+        val id = subscription("旅のブログ", type = SubscriptionType.RSS)
+        val kept = item(id, "a", "Travel diary")
+        val waiting = item(id, "b", "Another travel story")
+        val other = item(id, "c", "Robot news")
+        scorer.scorePending()
+        assertNull(relevanceOf(waiting))
+
+        itemDao.setState(listOf(kept), "KEPT", 3L)
+        // 新しい記事が無ければ、残しただけでは変わらない
+        assertEquals(0, scorer.scorePending())
+        assertNull(relevanceOf(waiting))
+
+        item(id, "d", "Cooking")
+        embedding.documents.clear()
+        assertEquals(1, scorer.scorePending())
+
+        assertEquals(1.0, relevanceOf(waiting)!!, 1e-6)
+        assertEquals(0.0, relevanceOf(other)!!, 1e-6)
+        // 判定済みのものは埋め込みを作り直さない(クラウドの埋め込みなら費用がかかるため)
+        assertEquals(listOf("Cooking"), embedding.documents)
+    }
+
+    @Test
     fun 埋め込みを作れなければ何もせずに終える() = runBlocking {
         val id = subscription("robot")
         val itemId = item(id, "a", "Robot")
