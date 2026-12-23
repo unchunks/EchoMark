@@ -19,6 +19,7 @@ import com.unchunks.echomark.testing.statesOf
 import com.unchunks.echomark.testing.tearDownTestWorkManager
 import com.unchunks.echomark.worker.ReembedAllWorker
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,8 +32,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import java.io.File
+import java.security.MessageDigest
 
-/** 埋め込みモデルの取り込み・同梱への復帰と、切り替え時の再埋め込みの登録。 */
+/** 埋め込みモデルの取り込み・削除と、切り替え時の再埋め込みの登録。 */
 @RunWith(AndroidJUnit4::class)
 class EmbeddingModelManagerTest {
 
@@ -62,10 +64,10 @@ class EmbeddingModelManagerTest {
     private fun reembedStates() = workManager.statesOf(ReembedAllWorker.WORK_NAME)
 
     @Test
-    fun 何も取り込んでいなければ同梱のモデルを使う() {
+    fun 何も取り込んでいなければモデルは無い() {
         assertNull(manager.installedModel.value)
         assertNull(manager.modelFile())
-        assertEquals(EmbeddingModels.BUNDLED, manager.activeProfile())
+        assertEquals(EmbeddingModels.DEFAULT, manager.activeProfile())
         assertEquals("bundled", manager.sourceKey())
     }
 
@@ -122,18 +124,19 @@ class EmbeddingModelManagerTest {
     }
 
     @Test
-    fun 同梱のモデルに戻すとファイルを消して再埋め込みを積む() {
+    fun 削除するとファイルを消し_埋め込みは作り直さない() {
         manager.startImport(uriOf("v2.litertlm"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
         val file = manager.modelFile()!!
         workManager.cancelAllWork().result.get()
 
-        manager.revertToBundled()
+        manager.deleteModel()
 
         assertNull(manager.installedModel.value)
         assertFalse(file.exists())
-        assertEquals(EmbeddingModels.BUNDLED, manager.activeProfile())
+        assertEquals(EmbeddingModels.DEFAULT, manager.activeProfile())
         assertEquals("bundled", manager.sourceKey())
-        assertTrue(reembedStates().any { !it.isFinished })
+        // 作れるモデルが無いので、作り直しは積まない
+        assertTrue(reembedStates().all { it.isFinished })
     }
 
     @Test
@@ -147,13 +150,29 @@ class EmbeddingModelManagerTest {
     }
 
     @Test
-    fun ファイルが欠けたら同梱のモデルとして扱う() {
+    fun ファイルが欠けたらモデルが無いものとして扱う() {
         manager.startImport(uriOf("v2.litertlm"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
         manager.modelFile()!!.delete()
 
-        // 同梱のモデルで作ったベクトルに、取り込んだモデルの版を付けない
-        assertEquals(EmbeddingModels.BUNDLED, manager.activeProfile())
+        assertEquals(EmbeddingModels.DEFAULT, manager.activeProfile())
         assertEquals("bundled", manager.sourceKey())
+    }
+
+    @Test
+    fun ダウンロードしたモデルは_公開の値に合うときだけ取り込む() = runBlocking {
+        val file = File(context.cacheDir, "download.litertlm").apply { writeText("model") }
+        val sha256 = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+        val entry = ModelCatalog.embedding.copy(sizeBytes = file.length(), sha256 = sha256)
+
+        assertFalse(manager.install(file, entry.copy(sha256 = "0".repeat(64))))
+        assertNull(manager.installedModel.value)
+        assertTrue(reembedStates().isEmpty())
+
+        assertTrue(manager.install(file, entry))
+        assertEquals(EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL, manager.activeProfile())
+        assertEquals("model", manager.modelFile()!!.readText())
+        assertTrue(reembedStates().any { !it.isFinished })
+        assertEquals(setOf("local_embedding.litertlm", "local_embedding.json"), File(context.filesDir, "models").list().orEmpty().toSet())
     }
 
     @Test

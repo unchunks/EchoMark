@@ -59,8 +59,8 @@ class DuplicateRepositoryImpl @Inject constructor(
         val existing = bookmarkDao.getAllIds().toSet()
         val profile = embeddingProvider.profile
         val version = profile.modelVersion
-        // しきい値は同梱のモデルの距離で決めてある。ほかのモデル(クラウドの埋め込みなど)では距離の出方が違うため、
-        // 検索の採用の上限の比で読み替え、距離も同梱のモデルの尺度に直してから比べる
+        // しきい値は EmbeddingGemma 300M の距離で決めてある。ほかのモデル(クラウドの埋め込みなど)では距離の出方が違うため、
+        // 検索の採用の上限の比で読み替え、距離も EmbeddingGemma 300M の尺度に直してから比べる
         val scale = duplicateDistanceScale(profile)
         // 削除済みのブックマークの埋め込みが残っていても、候補に出さない
         val neighbors = collectNeighbors(version, sensitivity.relatedDistance * scale)

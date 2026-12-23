@@ -10,7 +10,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -32,7 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.unchunks.echomark.ui.settings.SettingsBlock
 import com.unchunks.components.embedding.EmbeddingModelProfile
 import com.unchunks.components.filestorage.formatBytes
+import com.unchunks.echomark.data.ai.model.CatalogDownloadState
 import com.unchunks.echomark.data.ai.model.EmbeddingModelInfo
+import com.unchunks.echomark.data.ai.model.ModelCatalog
 import com.unchunks.echomark.data.ai.model.InstalledModels
 import com.unchunks.echomark.data.ai.model.LocalModelInfo
 import com.unchunks.echomark.data.ai.model.LocalModelLoadFailure
@@ -40,7 +41,6 @@ import com.unchunks.echomark.data.ai.model.ModelBenchmarkResult
 import com.unchunks.echomark.data.ai.model.ModelBenchmarkState
 import com.unchunks.echomark.data.ai.model.ModelImportState
 import com.unchunks.echomark.domain.model.EmbeddingProgress
-import com.unchunks.echomark.domain.provider.EmbeddingModels
 import com.unchunks.echomark.ui.common.openUrl
 import com.unchunks.echomark.ui.settings.SettingsItem
 import com.unchunks.echomark.ui.settings.SettingsNotice
@@ -280,7 +280,7 @@ internal fun LocalLlmGpuSetting(checked: Boolean, onCheckedChange: (Boolean) -> 
 
 /**
  * 意味での検索・関連ブックマーク・チャットに使う埋め込みモデル。
- * 何も取り込んでいなければアプリ同梱のモデル。取り込むと、そのモデルで検索インデックスを作り直す。
+ * アプリには入っていないので、おすすめのモデルをダウンロードするか、ファイルを取り込む。入れると、そのモデルで検索インデックスを作り直す。
  */
 @Composable
 internal fun EmbeddingModelSection(
@@ -288,18 +288,22 @@ internal fun EmbeddingModelSection(
     importState: ModelImportState,
     onPickModel: (EmbeddingModelProfile) -> Unit,
     onCancelImport: () -> Unit,
-    onRevert: () -> Unit
+    onDelete: () -> Unit,
+    downloadState: CatalogDownloadState,
+    onDownload: () -> Unit,
+    onCancelDownload: () -> Unit
 ) {
     var showProfileDialog by remember { mutableStateOf(false) }
+    var confirmDownload by remember { mutableStateOf(false) }
 
     // 使っているモデルの行と、取り込み・戻す操作を1つのまとまりにする(デザインのカードの描き方に従う)
     SettingsBlock {
         SettingsItem(
-            title = model?.file?.displayName ?: "${EmbeddingModels.BUNDLED.displayName}(同梱)",
+            title = model?.file?.displayName ?: "埋め込みモデルがありません",
             icon = Icons.Outlined.Memory,
             iconTint = if (model != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             summary = if (model == null) {
-                "アプリに同梱のモデルを使っています"
+                "ダウンロードすると、意味での検索・関連するブックマーク・購読の「AI の関連度」が使えます"
             } else {
                 "種類: ${model.profile.displayName}・${formatBytes(model.file.sizeBytes)}・取り込み: " +
                     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(model.file.importedAt))
@@ -335,14 +339,29 @@ internal fun EmbeddingModelSection(
                             isError = true
                         )
                     }
-                    EchoMarkButton(onClick = { showProfileDialog = true }) {
+                    if (model == null) {
+                        CatalogAction(
+                            entry = ModelCatalog.embedding,
+                            isInstalled = false,
+                            state = downloadState,
+                            onDownload = { confirmDownload = true },
+                            onCancel = onCancelDownload,
+                            downloadLabel = "${ModelCatalog.embedding.name} をダウンロード(${formatBytes(ModelCatalog.embedding.sizeBytes)})"
+                        )
+                        Text(
+                            "ダウンロードは Wi-Fi のときだけ行います。アプリを閉じても続き、終わった後にこの画面を開くと取り込みます。",
+                            style = MaterialTheme.typography.bodySmall.japaneseParagraph(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    EchoMarkOutlinedButton(onClick = { showProfileDialog = true }) {
                         ButtonIcon(Icons.Outlined.UploadFile)
-                        Text(if (model == null) "埋め込みモデルを取り込む" else "別のモデルに入れ替える")
+                        Text(if (model == null) "ファイルから取り込む" else "別のモデルに入れ替える")
                     }
                     if (model != null) {
-                        EchoMarkOutlinedButton(onClick = onRevert) {
-                            ButtonIcon(Icons.Outlined.Refresh)
-                            Text("同梱のモデルに戻す")
+                        EchoMarkOutlinedButton(onClick = onDelete) {
+                            ButtonIcon(Icons.Outlined.Delete)
+                            Text("モデルを削除")
                         }
                     }
                 }
@@ -357,7 +376,7 @@ internal fun EmbeddingModelSection(
             if (model?.profile?.experimental == true) {
                 SettingsNotice(
                     text = "実験的なモデルです。端末で読み込めないと、検索インデックスを作れず意味での検索が使えなくなります。" +
-                        "その場合は「同梱のモデルに戻す」を選んでください。",
+                        "その場合はモデルを削除するか、別のモデルに入れ替えてください。",
                     icon = Icons.Outlined.WarningAmber,
                     isWarning = true
                 )
@@ -365,6 +384,16 @@ internal fun EmbeddingModelSection(
         }
     }
 
+    if (confirmDownload) {
+        CatalogDownloadDialog(
+            entry = ModelCatalog.embedding,
+            onConfirm = {
+                confirmDownload = false
+                onDownload()
+            },
+            onDismiss = { confirmDownload = false }
+        )
+    }
     if (showProfileDialog) {
         EmbeddingProfileDialog(
             onSelect = {

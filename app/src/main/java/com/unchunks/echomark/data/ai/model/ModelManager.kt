@@ -24,8 +24,6 @@ import org.json.JSONObject
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
-import java.security.DigestInputStream
-import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -232,17 +230,8 @@ class ModelManager @Inject constructor(
      */
     override suspend fun install(file: File, entry: ModelCatalogEntry): Boolean = withContext(dispatcherProvider.io) {
         val part = File(modelsDir, DOWNLOAD_PART_FILE_NAME)
+        if (!copyVerified(file, part, entry)) return@withContext false
         try {
-            val digest = MessageDigest.getInstance("SHA-256")
-            DigestInputStream(file.inputStream(), digest).use { input ->
-                part.outputStream().use { output -> input.copyTo(output, COPY_BUFFER_BYTES) }
-            }
-            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-            if (part.length() != entry.sizeBytes || sha256 != entry.sha256) {
-                Timber.w("ダウンロードしたモデルが公開の値と合わない: %s (%d bytes)", entry.name, part.length())
-                part.delete()
-                return@withContext false
-            }
             addModel(part, entry.fileName, ".${entry.format}", part.length())
             bookmarkRepository.enqueueWaitingModelProcessing()
             true
@@ -369,6 +358,5 @@ class ModelManager @Inject constructor(
         const val LEGACY_METADATA_FILE_NAME = "local_llm.json"
         const val PART_FILE_NAME = "import.part"
         const val DOWNLOAD_PART_FILE_NAME = "download.part"
-        const val COPY_BUFFER_BYTES = 1024 * 1024
     }
 }

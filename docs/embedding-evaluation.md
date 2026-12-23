@@ -29,10 +29,9 @@
 ### 実際のモデルでの計測(実機・エミュレータ)
 
 1. 評価したいモデルを有効にする。
-   - 同梱のモデル(`app/src/main/assets/embeddinggemma-300m/embedding_gemma.task`)を評価するなら、そのままでよい。
-   - 別のモデルを評価するなら、アプリの「AI の設定 → 検索用の埋め込みモデル」で取り込む(種類は実際のファイルに合わせて選ぶ)。
+   - アプリの「AI の設定 → 検索用の埋め込みモデル」でダウンロードする(EmbeddingGemma 2)か、ファイルを取り込む(種類は実際のファイルに合わせて選ぶ)。
      EmbeddingGemma 2 は、Hugging Face の `litert-community/embeddinggemma-2-text-270m-litert-lm` の `embeddinggemma-2-text-270m.litertlm`(約 165 MB、Apache License 2.0)。
-     計測のテストは取り込み済みのモデルがあればそれを使う。計測が終わったら「同梱のモデルに戻す」で戻せる。
+     計測のテストは取り込み済みのモデルがあればそれを使う。
 2. 実行する。
 
    ```sh
@@ -46,7 +45,7 @@
    adb logcat -s EmbeddingEval
    ```
 
-モデルが読み込めない環境(assets 未同梱で何も取り込んでいない)では、テストは skip される。
+モデルが読み込めない環境(何も取り込んでいない)では、テストは skip される。
 
 ## 出力の見方
 

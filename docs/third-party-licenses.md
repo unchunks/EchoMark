@@ -3,7 +3,7 @@
 アプリ(release)に同梱されるライブラリ・モデルの出典とライセンスの記録。設定画面の「オープンソースライセンス」(`ui/settings/SettingsDialogs.kt` の `OPEN_SOURCE_LIBRARIES` / `NON_OPEN_SOURCE_COMPONENTS`)は、この記録をプロジェクトごとにまとめたもの。依存や同梱するモデル・素材を変えたら、両方を直す。
 
 - 確認日: 2026-10-19
-- 対象: `refactor/app-cleanup`(13ed26b)の依存。`releaseRuntimeClasspath` の 287 個と、assets のモデル
+- 対象: `refactor/app-cleanup`(13ed26b)の依存。`releaseRuntimeClasspath` の 287 個
 - 追記(2026-11-07): 場所の画面の「地図の背景」で MapLibre Native(O24・O25)を足した(付録の表にも足した)。MapLibre の推移的な依存で、`androidx.fragment` は 1.5.4 から 1.8.9 に上がる
 - 追記(2026-11-07): アプリのロックで `androidx.biometric:biometric` 1.1.0(Apache License 2.0、Android Jetpack なので O1 に含める)を足した(付録の表にも足した)。推移的な依存の `androidx.fragment` などは、すでに入っている版に解決される
 - 追記(2026-11-07): 保存したデータの暗号化(#100)で SQLCipher for Android(O26)を足した。`androidx.sqlite` は 2.6.2 から 2.7.0 に上がる(SQLCipher が求める)。ライセンスの文面をアプリの「オープンソースライセンス」に載せる(下の「SQLCipher のライセンス文」)
@@ -63,7 +63,8 @@
 | N1 | ML Kit(文字認識・画像ラベル) | ML Kit Terms of Service(Google APIs 利用規約にも従う) | 規約のページに明記なし(禁止の記載もなし) | クレジット表記の要求はない。ML Kit が性能・利用状況の指標(metrics)を Google に送ることを、法律が求める範囲でアプリのユーザーに知らせる。リバースエンジニアリングをしない | `com.google.mlkit:*`・`play-services-mlkit-*` の POM と <https://developers.google.com/ml-kit/terms> |
 | N2 | Google Play 開発者サービス・ODML Image | Android Software Development Kit License | SDK を使ってアプリを開発するためのライセンス(第3.1条)。商用利用の明記なし | 表記の要求はない。SDK に付いている権利表示を消さない(第3.8条) | `play-services-base`・`play-services-basement`・`play-services-tasks`・`com.google.android.odml:image` の POM と <https://developer.android.com/studio/terms> |
 | N3 | ObjectBox(ネイティブライブラリ) | ObjectBox Binary Licence | アプリを作るための利用を許可(第2条 a)。ObjectBox の競合にあたる者は除く。取り消しうるライセンスで、FAQ は「いまのライセンスは暫定」と書いている | 権利表示を消さない(第2条 b(iv)・第4条 b)。Schedule A の第三者ライセンス(O23 LMDB など)に従う(第3条) | `objectbox-android-db` の POM、<https://objectbox.io/0209-ob-binary-license/>、<https://objectbox.io/faq/> |
-| N4 | EmbeddingGemma(埋め込みモデル) | Gemma Terms of Use | 規約のページに明記なし(禁止の記載もなし) | 配布するとき(第3.1条): 受け取る人に規約の写しを渡す。`Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms` と書いた「Notice」ファイルを付ける。第3.2条の利用制限を利用条件に入れて、ユーザーに知らせる | <https://ai.google.dev/gemma/terms>。モデルは `app/src/main/assets/embeddinggemma-300m/embedding_gemma.task`(git の対象外)としてアプリに同梱する。ファイルの入手元はこの記録では確かめていない |
+
+端末内 AI と検索用の埋め込みのモデルは、アプリに入れていない。利用者が Hugging Face からダウンロードするか、ファイルを取り込む(おすすめのモデルのライセンスは画面に出す。値は `ModelCatalog`)。
 
 ## 通信先のサービス(資料を探す)
 
@@ -178,7 +179,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## まだ対応していないこと
 
 - 画面にはライセンスの名前だけを出していて、ライセンス文の全文・著作権表示・NOTICE は出していない。Apache 2.0・MIT・BSD・OpenLDAP・SIL OFL はどれも、配布物に全文や著作権表示を含めることを求める。MediaPipe の NOTICE や ML Kit などの `third_party_licenses` の部品も、画面では見られない。
-- EmbeddingGemma を同梱しているので、Gemma Terms of Use 第3.1条の「Notice」ファイルと規約の写し、利用制限の告知が要る。
 - ML Kit の規約と MediaPipe の通知は、指標(metrics)を Google に送ることをユーザーに知らせるよう求めている。設定画面の「プライバシー」の説明には、まだ書いていない。
 
 ## 付録: 同梱される artifact の一覧

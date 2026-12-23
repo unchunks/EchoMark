@@ -11,7 +11,7 @@ class ModelCatalogTest {
 
     @Test
     fun idは重ならず_確かめた日を持つ() {
-        val ids = ModelCatalog.entries.map { it.id }
+        val ids = (ModelCatalog.entries + ModelCatalog.embedding).map { it.id }
 
         assertEquals(ids.size, ids.distinct().size)
         LocalDate.parse(ModelCatalog.CHECKED_ON)
@@ -19,7 +19,7 @@ class ModelCatalogTest {
 
     @Test
     fun ファイルはコミットに固定し_確かめられる値を持つ() {
-        ModelCatalog.entries.forEach { entry ->
+        (ModelCatalog.entries + ModelCatalog.embedding).forEach { entry ->
             assertTrue(entry.id, COMMIT.matches(entry.revision))
             assertTrue(entry.id, SHA256.matches(entry.sha256))
             assertTrue(entry.id, entry.sizeBytes > 0)
@@ -30,7 +30,7 @@ class ModelCatalogTest {
 
     @Test
     fun 取り込める形式のモデルだけを載せる() {
-        ModelCatalog.entries.forEach { entry ->
+        (ModelCatalog.entries + ModelCatalog.embedding).forEach { entry ->
             assertEquals(entry.id, "litertlm", entry.format)
             assertTrue(entry.id, ModelImportValidator.supportedExtension(entry.fileName) != null)
         }
@@ -47,7 +47,7 @@ class ModelCatalogTest {
 
     @Test
     fun 説明とライセンスが空でない() {
-        ModelCatalog.entries.forEach { entry ->
+        (ModelCatalog.entries + ModelCatalog.embedding).forEach { entry ->
             assertTrue(entry.id, entry.license.isNotBlank())
             assertTrue(entry.id, entry.suitedFor.isNotBlank())
         }

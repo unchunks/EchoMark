@@ -12,6 +12,7 @@ import com.unchunks.echomark.data.ai.api.ApiLlmProviderFactory
 import com.unchunks.echomark.data.ai.api.AttachmentLoader
 import com.unchunks.echomark.data.ai.local.LocalLlmProvider
 import com.unchunks.echomark.data.ai.model.AndroidModelDownloadClient
+import com.unchunks.echomark.data.ai.model.CatalogModelInstaller
 import com.unchunks.echomark.data.ai.model.DownloadedModelInstaller
 import com.unchunks.echomark.data.ai.model.ModelDownloadClient
 import com.unchunks.echomark.data.ai.model.ModelManager
@@ -46,9 +47,9 @@ abstract class AiProviderModule {
     @Binds
     abstract fun bindModelDownloadClient(impl: AndroidModelDownloadClient): ModelDownloadClient
 
-    /** ダウンロードしたモデルを一覧に加える */
+    /** ダウンロードしたモデルを、端末内 AI か埋め込みの枠に取り込む */
     @Binds
-    abstract fun bindDownloadedModelInstaller(impl: ModelManager): DownloadedModelInstaller
+    abstract fun bindDownloadedModelInstaller(impl: CatalogModelInstaller): DownloadedModelInstaller
 
     @Binds
     abstract fun bindAttachmentLoader(impl: AndroidAttachmentLoader): AttachmentLoader

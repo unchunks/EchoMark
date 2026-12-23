@@ -133,7 +133,7 @@ class CloudEmbeddingTest {
             onEngineChanged = { changes++ }
         )
 
-        assertEquals(EmbeddingModels.BUNDLED.modelVersion, provider.modelVersion)
+        assertEquals(EmbeddingModels.DEFAULT.modelVersion, provider.modelVersion)
         provider.embedDocument("端末内")
         provider.prewarm()
         assertEquals(listOf("doc", "prewarm"), onDevice.calls)
@@ -152,12 +152,12 @@ class CloudEmbeddingTest {
         settings.setEmbeddingSetting(EmbeddingSetting(LlmBackend.LOCAL, ApiProvider.OPENAI))
         settings.setEmbeddingSetting(EmbeddingSetting(LlmBackend.LOCAL, ApiProvider.GEMINI))
         assertEquals(3, changes)
-        assertEquals(EmbeddingModels.BUNDLED.modelVersion, provider.modelVersion)
+        assertEquals(EmbeddingModels.DEFAULT.modelVersion, provider.modelVersion)
     }
 
     @Test
     fun 重複のしきい値は同梱のモデルなら変えず_ほかのモデルでは検索の上限の比で読み替える() {
-        assertEquals(1.0, duplicateDistanceScale(EmbeddingModels.BUNDLED), 1e-9)
+        assertEquals(1.0, duplicateDistanceScale(EmbeddingModels.DEFAULT), 1e-9)
         assertEquals(1.5, duplicateDistanceScale(EmbeddingModels.CLOUD_OPENAI), 1e-9)
         assertTrue(duplicateDistanceScale(EmbeddingModels.CLOUD_GEMINI) < 1.0)
         assertNull(EmbeddingModels.cloudProfile(ApiProvider.CLAUDE))
@@ -175,7 +175,7 @@ class CloudEmbeddingTest {
     /** 端末内の埋め込みの呼び出しを覚える */
     private class RecordingOnDevice : EmbeddingProvider {
         val calls = mutableListOf<String>()
-        override val profile: EmbeddingModelProfile = EmbeddingModels.BUNDLED
+        override val profile: EmbeddingModelProfile = EmbeddingModels.DEFAULT
         override suspend fun embedDocument(text: String): FloatArray = FloatArray(dimensions).also { calls += "doc" }
         override suspend fun embedQuery(text: String): FloatArray = FloatArray(dimensions).also { calls += "query" }
         override fun prewarm() { calls += "prewarm" }
