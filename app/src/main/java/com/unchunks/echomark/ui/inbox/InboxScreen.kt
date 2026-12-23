@@ -200,15 +200,15 @@ fun InboxContent(
 private fun InboxList(state: InboxUiState, actions: InboxActions, nowMillis: Long) {
     var showLow by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    // 一度出したカードが戻ってきたとき(「元に戻す」)は、一覧の位置を「何番目か」で保つ。
-    // LazyColumn は見ているカードの位置を保つため、そのままだと見ていたカードの上に戻ったカードが画面の外に隠れる。
-    // 新しく届いたカードは今までどおり(読んでいる所がずれないように)
+    // LazyColumn は見ているカードの位置を保つため、そのままだと、見ていたカードの上に入ったカードが画面の外に隠れる。
+    // 一番上を見ているとき(届いた新着が見えるように)と、一度出したカードが戻ってきたとき(「元に戻す」)は、
+    // 一覧の位置を「何番目か」で保つ。途中まで読んでいるときに届いたカードでは、読んでいる所をずらさない
     val everShown = remember { mutableSetOf<Long>() }
     val previous = remember { mutableSetOf<Long>() }
     SideEffect {
         val ids = state.items.map { it.id }
-        // SideEffect はこの回の配置(measure)より前に走るので、ここで頼めば戻った分がそのまま見える位置に入る
-        if (ids.any { it in everShown && it !in previous }) {
+        // SideEffect はこの回の配置(measure)より前に走るので、ここで頼めば入った分がそのまま見える位置に入る
+        if (!listState.canScrollBackward || ids.any { it in everShown && it !in previous }) {
             listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
         }
         everShown += ids
