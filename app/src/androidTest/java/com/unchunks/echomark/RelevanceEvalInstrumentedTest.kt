@@ -36,6 +36,7 @@ class RelevanceEvalInstrumentedTest {
         val provider = OnDeviceEmbeddingProvider(target, modelManager, dispatchers, bundledAssetPath = EmbeddingModels.BUNDLED_ASSET_PATH)
         val json = instrumentation.context.assets.open(FIXTURE_ASSET).use { it.readBytes().toString(Charsets.UTF_8) }
         val topics = JSONObject(json).getJSONArray("topics").objects()
+        val general = JSONObject(json).getJSONArray("general").objects()
 
         val relevant = mutableListOf<Double>()
         val near = mutableListOf<Double>()
@@ -44,10 +45,14 @@ class RelevanceEvalInstrumentedTest {
         val relevantVectors = topics.map { mutableListOf<FloatArray>() }
         val nearVectors = topics.map { mutableListOf<FloatArray>() }
         lateinit var topicVectors: List<FloatArray>
+        lateinit var shortVectors: List<FloatArray>
+        lateinit var generalVectors: List<FloatArray>
         val start = SystemClock.elapsedRealtime()
         try {
             val queries = topics.map { provider.embedQuery(it.getString("topic")) }
             topicVectors = queries
+            shortVectors = topics.map { provider.embedQuery(it.getString("short")) }
+            generalVectors = general.map { provider.embedDocument(it.getString("title") + "\n" + it.getString("summary")) }
             val loaded = SystemClock.elapsedRealtime()
             var count = 0
             topics.forEachIndexed { index, topic ->
@@ -71,6 +76,19 @@ class RelevanceEvalInstrumentedTest {
 
         Log.i(TAG, "モデル: ${provider.profile.displayName} (${provider.modelVersion})、今の基準 ${provider.profile.minRagSimilarity}")
         report("テーマだけ", relevant, near, far)
+        // テーマと関係の無い一般の記事と、1 語だけのテーマ
+        fun cosines(vectors: List<List<FloatArray>>, queries: List<FloatArray>) = queries.flatMapIndexed { t, q -> vectors[t].map { Relevance.cosine(it, q) } }
+        val generals = topics.map { generalVectors }
+        report("テーマだけ(別のテーマ = 一般の記事)", relevant, near, cosines(generals, topicVectors))
+        report("1 語のテーマ(別のテーマ = 一般の記事)", cosines(relevantVectors, shortVectors), cosines(nearVectors, shortVectors), cosines(generals, shortVectors))
+        topics.forEachIndexed { t, topic ->
+            fun line(name: String, q: FloatArray): String {
+                val rel = relevantVectors[t].map { Relevance.cosine(it, q) }
+                val gen = generalVectors.map { Relevance.cosine(it, q) }
+                return "%s: 関連あり %.3f〜%.3f / 一般 平均 %.3f 最大 %.3f".format(name, rel.min(), rel.max(), gen.average(), gen.max())
+            }
+            Log.i(TAG, line(topic.getString("topic"), topicVectors[t]) + "  |  " + line(topic.getString("short"), shortVectors[t]))
+        }
 
         // 残した・捨てた記事があるとき。判定する記事そのものは、残した・捨てた記事に入れない
         fun scores(withTopic: Boolean, withDismissed: Boolean) {
