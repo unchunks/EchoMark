@@ -444,12 +444,11 @@ private val OPEN_SOURCE_LIBRARIES = listOf(
     "SQLCipher for Android(保存したデータの暗号化)" to "BSD 形式のライセンス(下に文面)"
 )
 
-/** アプリに同梱される、オープンソースでないライブラリ・モデルと利用規約。 */
+/** アプリに同梱される、オープンソースでないライブラリと利用規約。 */
 private val NON_OPEN_SOURCE_COMPONENTS = listOf(
     "ML Kit(文字認識・画像ラベル)" to "ML Kit Terms of Service",
     "Google Play 開発者サービス・ODML Image" to "Android Software Development Kit License",
-    "ObjectBox(ネイティブライブラリ)" to "ObjectBox Binary Licence",
-    "EmbeddingGemma(埋め込みモデル)" to "Gemma Terms of Use"
+    "ObjectBox(ネイティブライブラリ)" to "ObjectBox Binary Licence"
 )
 
 @Composable

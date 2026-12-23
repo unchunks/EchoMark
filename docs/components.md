@@ -36,7 +36,7 @@ unchunks/
 ## アプリに残したもの
 
 ブックマーク・タグ・チャットのデータと画面、プロンプト、Room・ObjectBox、ワーカー、設定画面の文言(エラーに添える設定画面の場所、
-モデルの選択肢の表示名)、同梱する埋め込みモデルと取り込めるモデルの一覧、Keystore の鍵の名前と API キーの保存名、資料を探すときに名乗る User-Agent
+モデルの選択肢の表示名)、取り込める埋め込みモデルの一覧、Keystore の鍵の名前と API キーの保存名、資料を探すときに名乗る User-Agent
 (`di/NetworkModule.kt`)、資料を AI に選ばせる処理(`data/discover/ResourceDiscovery.kt` など)は、EchoMark に残した。
 オフラインモードの値を設定から読む処理(`data/network/NetworkGate.kt` の `SettingsNetworkGate`)と、切り替えたときに通信・ダウンロードを止めて
 処理を積み直す処理(`OfflineModeController`)、フィードを読んだあとの購読の種類(`SubscriptionType`)と購読の確認(`FeedChecker`)、

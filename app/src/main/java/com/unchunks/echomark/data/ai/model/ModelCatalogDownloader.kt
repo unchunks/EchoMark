@@ -14,6 +14,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import timber.log.Timber
 import java.io.File
+import java.security.DigestInputStream
+import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,11 +36,40 @@ sealed interface CatalogDownloadState {
     data class Failed(val entry: ModelCatalogEntry, val message: String) : CatalogDownloadState
 }
 
-/** ダウンロードしたファイルを確かめて、端末内モデルの一覧に加える([ModelManager])。 */
+/** ダウンロードしたファイルを確かめて、端末内 AI のモデル([ModelManager])か埋め込みモデル([EmbeddingModelManager])として取り込む。 */
 fun interface DownloadedModelInstaller {
     /** @return ファイルの大きさと SHA-256 が合わず、加えなかったら false */
     suspend fun install(file: File, entry: ModelCatalogEntry): Boolean
 }
+
+/** モデルの種類に合った枠へ取り込む */
+class CatalogModelInstaller @Inject constructor(
+    private val modelManager: ModelManager,
+    private val embeddingModelManager: EmbeddingModelManager
+) : DownloadedModelInstaller {
+    override suspend fun install(file: File, entry: ModelCatalogEntry): Boolean =
+        (if (entry == ModelCatalog.embedding) embeddingModelManager else modelManager).install(file, entry)
+}
+
+/** [file] を [part] へコピーし、公開ページの大きさと SHA-256 に合うかを返す。合わなければ [part] は残さない */
+internal fun copyVerified(file: File, part: File, entry: ModelCatalogEntry): Boolean {
+    try {
+        val digest = MessageDigest.getInstance("SHA-256")
+        DigestInputStream(file.inputStream(), digest).use { input ->
+            part.outputStream().use { output -> input.copyTo(output, COPY_BUFFER_BYTES) }
+        }
+        val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+        if (part.length() == entry.sizeBytes && sha256 == entry.sha256) return true
+        Timber.w("ダウンロードしたモデルが公開の値と合わない: %s (%d bytes)", entry.name, part.length())
+        part.delete()
+        return false
+    } catch (e: Exception) {
+        part.delete()
+        throw e
+    }
+}
+
+private const val COPY_BUFFER_BYTES = 1024 * 1024
 
 /**
  * おすすめのモデルをダウンロードして取り込む。ダウンロードは端末(DownloadManager)に任せ、アプリを閉じても続く。
@@ -180,7 +211,7 @@ class ModelCatalogDownloader internal constructor(
         } else {
             val json = JSONObject(activeFile.readText())
             val entryId = json.getString(ENTRY_ID)
-            ModelCatalog.entries.firstOrNull { it.id == entryId }?.let { json.getLong(DOWNLOAD_ID) to it }
+            ModelCatalog.find(entryId)?.let { json.getLong(DOWNLOAD_ID) to it }
         }
     } catch (e: Exception) {
         Timber.w(e, "ダウンロードの記録を読めない")

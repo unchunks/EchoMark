@@ -3,12 +3,12 @@ package com.unchunks.echomark.domain.provider
 import com.unchunks.components.embedding.EmbeddingModelProfile
 import com.unchunks.components.llm.ApiProvider
 
-/** このアプリで使う埋め込みモデル(同梱するもの・取り込めるもの・クラウド API のもの)。 */
+/** このアプリで使う埋め込みモデル(取り込めるもの・クラウド API のもの)。 */
 object EmbeddingModels {
-    /** アセット同梱のモデル(取り込み済みのモデルが無いときに使う)。 */
-    val BUNDLED = EmbeddingModelProfile.GEMMA_V1
+    /** 埋め込みモデルが無いときに返す性質。重複のしきい値([com.unchunks.echomark.domain.bookmark.duplicates.duplicateDistanceScale])の基準でもある */
+    val DEFAULT = EmbeddingModelProfile.GEMMA_V1
 
-    /** 同梱のモデルの assets 内の場所 */
+    /** 部品が、取り込んだモデルが無いときに探す assets 内の場所。アプリにはモデルを入れていないので、見つからず埋め込みなしになる */
     const val BUNDLED_ASSET_PATH = "embeddinggemma-300m/embedding_gemma.task"
 
     /** 取り込み時に選べるプロファイル。ここに無いモデルは取り込めない。 */

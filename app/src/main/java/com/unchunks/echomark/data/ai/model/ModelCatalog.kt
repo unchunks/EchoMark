@@ -66,6 +66,22 @@ data class ModelCatalogEntry(
 object ModelCatalog {
     const val CHECKED_ON = "2026-10-30"
 
+    /** 検索用の埋め込みモデル。文章を作るモデルではないので [entries] とは分ける(値は 2026-12-23 に同じ出どころで確かめた) */
+    val embedding = ModelCatalogEntry(
+        id = "embeddinggemma-2-text-270m",
+        name = "EmbeddingGemma 2",
+        repo = "litert-community/embeddinggemma-2-text-270m-litert-lm",
+        revision = "9be6e8b90982095dc05c2bd162e4b954ee4dbac7",
+        fileName = "embeddinggemma-2-text-270m.litertlm",
+        sizeBytes = 164_626_432,
+        sha256 = "2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb",
+        license = "Apache-2.0",
+        suitedFor = "意味での検索・関連するブックマーク・購読の関連度に使うモデルです"
+    )
+
+    /** [id] のモデル([entries] と [embedding])。無ければ null */
+    fun find(id: String): ModelCatalogEntry? = (entries + embedding).firstOrNull { it.id == id }
+
     val entries: List<ModelCatalogEntry> = listOf(
         ModelCatalogEntry(
             id = "qwen3-0.6b-int4",

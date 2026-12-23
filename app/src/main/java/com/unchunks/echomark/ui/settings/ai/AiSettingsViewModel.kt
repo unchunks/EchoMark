@@ -72,7 +72,7 @@ data class AiSettingsUiState(
     val benchmarks: List<ModelBenchmarkResult> = emptyList(),
     val benchmarkState: ModelBenchmarkState = ModelBenchmarkState.Idle,
     val importState: ModelImportState = ModelImportState.Idle,
-    /** 取り込んだ埋め込みモデル。null なら同梱のモデルを使っている */
+    /** 取り込んだ埋め込みモデル。null ならまだ無い */
     val embeddingModel: EmbeddingModelInfo? = null,
     val embeddingImportState: ModelImportState = ModelImportState.Idle,
     /** 検索インデックス(埋め込み)の更新状況。まだ読めていなければ null */
@@ -139,7 +139,7 @@ data class AiSettingsUiState(
 
     val isKeyConfigured: Boolean get() = keyProvider in configuredProviders
 
-    /** 検索用の埋め込みを作るのに必要なもの(クラウド API なら、その提供元のキー)がそろっているか。端末内は同梱のモデルがあるので常にそろう */
+    /** 検索用の埋め込みを作るのに必要なもの(クラウド API なら、その提供元のキー)がそろっているか。端末内のモデルの有無は [embeddingModel] で見る */
     val isEmbeddingReady: Boolean
         get() = embeddingSetting.cloudProvider?.let { it in configuredProviders } ?: true
 
@@ -403,10 +403,10 @@ class AiSettingsViewModel @Inject constructor(
 
     fun cancelEmbeddingImport() = embeddingModelManager.cancelImport()
 
-    /** 取り込んだ埋め込みモデルを消して同梱のモデルに戻す(埋め込みは作り直す)。 */
-    fun revertEmbeddingModel() {
-        embeddingModelManager.revertToBundled()
-        _message.value = "同梱の埋め込みモデルに戻しました。検索インデックスを作り直します"
+    /** 埋め込みモデルを消す。 */
+    fun deleteEmbeddingModel() {
+        embeddingModelManager.deleteModel()
+        _message.value = "埋め込みモデルを削除しました"
     }
 
     fun onEmbeddingImportResultShown() = embeddingModelManager.clearImportResult()

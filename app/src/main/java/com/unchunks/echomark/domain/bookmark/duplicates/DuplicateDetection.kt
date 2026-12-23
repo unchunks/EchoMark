@@ -65,12 +65,12 @@ data class DuplicateCandidate(val pair: DuplicatePair, val reason: DuplicateReas
 data class VectorNeighbor(val bookmarkId: Long, val otherId: Long, val distance: Double)
 
 /**
- * [DuplicateSensitivity] の距離を、[profile] のモデルの距離に読み替える倍率。しきい値は同梱のモデル
- * ([EmbeddingModels.BUNDLED])で決めてあるため、モデルごとの検索の採用の上限([EmbeddingModelProfile.maxSearchDistance])の比で読み替える
- * (同梱のモデルなら 1)。
+ * [DuplicateSensitivity] の距離を、[profile] のモデルの距離に読み替える倍率。しきい値は EmbeddingGemma 300M
+ * ([EmbeddingModels.DEFAULT])で決めてあるため、モデルごとの検索の採用の上限([EmbeddingModelProfile.maxSearchDistance])の比で読み替える
+ * (EmbeddingGemma 300M なら 1)。
  */
 fun duplicateDistanceScale(profile: EmbeddingModelProfile): Double =
-    profile.maxSearchDistance / EmbeddingModels.BUNDLED.maxSearchDistance
+    profile.maxSearchDistance / EmbeddingModels.DEFAULT.maxSearchDistance
 
 /** ブックマークの ID と URL(URL の一致を調べる入力)。 */
 data class UrlEntry(val id: Long, val url: String)

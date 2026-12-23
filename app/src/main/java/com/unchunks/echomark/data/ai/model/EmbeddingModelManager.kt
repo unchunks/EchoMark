@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import timber.log.Timber
 import java.io.File
@@ -35,12 +36,12 @@ data class EmbeddingModelInfo(
 
 /**
  * 埋め込みモデルのファイルを管理する。オンデバイス LLM の枠([ModelManager])とは別の枠で、
- * 取り込んだモデルが無いときはアセット同梱のモデル([EmbeddingModels.BUNDLED])を使う。
+ * モデルはアプリに入っていない。ダウンロードするか取り込むまで、埋め込みは作れない(検索はキーワードだけになる)。
  *
- * ユーザーが SAF で選んだファイル(形式は [EmbeddingModels.fileExtensions])を `filesDir/models/` へコピーして取り込む。1つだけ保持し、
+ * おすすめのモデル([ModelCatalog.embedding])をダウンロードするか、ユーザーが SAF で選んだファイル(形式は [EmbeddingModels.fileExtensions])を `filesDir/models/` へコピーして取り込む。1つだけ保持し、
  * 取り込み直すと置き換える。ファイルの形式からはどのモデルか分からないため、取り込み時に
  * [EmbeddingModels.IMPORTABLE] から選んでもらい、それが保存するベクトルの版としきい値を決める。
- * 取り込み・削除で有効なモデルが変わったら、全ブックマークの埋め込みを作り直す。
+ * 取り込みで有効なモデルが変わったら、全ブックマークの埋め込みを作り直す。
  *
  * [ModelManager] は BookmarkRepository に依存するが、BookmarkRepository は EmbeddingProvider に依存するため、
  * 埋め込みの枠は循環を避けて別のクラスにしている(BookmarkRepository には依存しない)。
@@ -49,8 +50,8 @@ data class EmbeddingModelInfo(
 class EmbeddingModelManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val workManager: WorkManager,
-    dispatcherProvider: DispatcherProvider
-) : EmbeddingModelSource {
+    private val dispatcherProvider: DispatcherProvider
+) : EmbeddingModelSource, DownloadedModelInstaller {
     private val scope = CoroutineScope(
         SupervisorJob() + dispatcherProvider.io +
             CoroutineExceptionHandler { _, e -> Timber.e(e, "埋め込みモデルの管理処理に失敗") }
@@ -65,7 +66,7 @@ class EmbeddingModelManager @Inject constructor(
 
     private val _installedModel = MutableStateFlow(loadMetadata())
 
-    /** 取り込み済みの埋め込みモデル。未取り込み(同梱のモデルを使う)なら null。 */
+    /** 取り込み済みの埋め込みモデル。未取り込みなら null。 */
     val installedModel: StateFlow<EmbeddingModelInfo?> = _installedModel.asStateFlow()
 
     private val _importState = MutableStateFlow<ModelImportState>(ModelImportState.Idle)
@@ -73,18 +74,17 @@ class EmbeddingModelManager @Inject constructor(
 
     private var importJob: Job? = null
 
-    /** いま使う埋め込みモデルのファイル。取り込んだモデルが無い・ファイル欠損なら null(同梱のモデルを使う)。 */
+    /** いま使う埋め込みモデルのファイル。取り込んだモデルが無い・ファイル欠損なら null。 */
     override fun modelFile(): File? {
         val info = _installedModel.value ?: return null
         return File(modelsDir, info.file.fileName).takeIf { it.isFile && it.length() > 0 }
     }
 
     /**
-     * いま使う埋め込みモデルの性質。取り込んだファイルが使えるときだけその profile、それ以外は同梱のもの。
-     * ファイルが欠けているのに取り込み時の profile を返すと、同梱のモデルで作ったベクトルに別の版を付けてしまう。
+     * いま使う埋め込みモデルの性質。取り込んだファイルが使えるときだけその profile、それ以外は [EmbeddingModels.DEFAULT]。
      */
     override fun activeProfile(): EmbeddingModelProfile =
-        if (modelFile() != null) _installedModel.value!!.profile else EmbeddingModels.BUNDLED
+        if (modelFile() != null) _installedModel.value!!.profile else EmbeddingModels.DEFAULT
 
     /**
      * 使うモデルが変わったかを見分けるための識別子。変わったら読み込み済みのモデルを作り直す。
@@ -113,15 +113,27 @@ class EmbeddingModelManager @Inject constructor(
         if (_importState.value !is ModelImportState.Copying) _importState.value = ModelImportState.Idle
     }
 
-    /** 取り込んだモデルを消して、同梱のモデルに戻す。埋め込みは作り直す。 */
-    fun revertToBundled() {
+    /** モデルを消す。作った埋め込みは残すので、同じモデルを入れ直せばそのまま使える。 */
+    fun deleteModel() {
         scope.launch {
             val info = _installedModel.value ?: return@launch
             File(modelsDir, info.file.fileName).delete()
             metadataFile.delete()
             _installedModel.value = null
-            Timber.i("取り込んだ埋め込みモデルを削除して同梱のモデルに戻す")
-            enqueueReembed()
+            Timber.i("埋め込みモデルを削除")
+        }
+    }
+
+    /** ダウンロードした [ModelCatalog.embedding] の [file] を確かめて取り込む。公開の値に合わなければ取り込まず false を返す */
+    override suspend fun install(file: File, entry: ModelCatalogEntry): Boolean = withContext(dispatcherProvider.io) {
+        val part = File(modelsDir, DOWNLOAD_PART_FILE_NAME)
+        if (!copyVerified(file, part, entry)) return@withContext false
+        try {
+            activate(part, entry.fileName, ".${entry.format}", EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
+            true
+        } catch (e: Exception) {
+            part.delete()
+            throw e
         }
     }
 
@@ -150,28 +162,7 @@ class EmbeddingModelManager @Inject constructor(
                 return
             }
 
-            // 旧モデルを消してから置き換える(拡張子が変わる場合もあるため固定名 + 拡張子で保存)
-            val fileName = MODEL_FILE_BASE_NAME + extension
-            _installedModel.value?.let { File(modelsDir, it.file.fileName).delete() }
-            val dest = File(modelsDir, fileName)
-            dest.delete()
-            if (!part.renameTo(dest)) throw IOException("rename failed")
-
-            val info = EmbeddingModelInfo(
-                file = LocalModelInfo(
-                    fileName = fileName,
-                    displayName = displayName,
-                    sizeBytes = copied,
-                    importedAt = System.currentTimeMillis()
-                ),
-                profile = profile
-            )
-            saveMetadata(info)
-            _installedModel.value = info
-            _importState.value = ModelImportState.Succeeded(info.file)
-            Timber.i("埋め込みモデルを取り込み: ${info.file.displayName} (${info.file.sizeBytes} bytes) as ${profile.id}")
-
-            enqueueReembed()
+            _importState.value = ModelImportState.Succeeded(activate(part, displayName, extension, profile).file)
         } catch (e: CancellationException) {
             part.delete()
             _importState.value = ModelImportState.Idle
@@ -193,6 +184,30 @@ class EmbeddingModelManager @Inject constructor(
             part.delete()
             _importState.value = ModelImportState.Failed(ModelImportError.ReadFailed)
         }
+    }
+
+    /** [part] をいま使うモデルにして、全ブックマークの埋め込みを作り直す。前のモデルは消す(拡張子が変わる場合もあるため固定名 + 拡張子で保存) */
+    private fun activate(part: File, displayName: String, extension: String, profile: EmbeddingModelProfile): EmbeddingModelInfo {
+        val fileName = MODEL_FILE_BASE_NAME + extension
+        _installedModel.value?.let { File(modelsDir, it.file.fileName).delete() }
+        val dest = File(modelsDir, fileName)
+        dest.delete()
+        if (!part.renameTo(dest)) throw IOException("rename failed")
+
+        val info = EmbeddingModelInfo(
+            file = LocalModelInfo(
+                fileName = fileName,
+                displayName = displayName,
+                sizeBytes = dest.length(),
+                importedAt = System.currentTimeMillis()
+            ),
+            profile = profile
+        )
+        saveMetadata(info)
+        _installedModel.value = info
+        Timber.i("埋め込みモデルを取り込み: ${info.file.displayName} (${info.file.sizeBytes} bytes) as ${profile.id}")
+        enqueueReembed()
+        return info
     }
 
     /**
@@ -248,5 +263,6 @@ class EmbeddingModelManager @Inject constructor(
         const val MODEL_FILE_BASE_NAME = "local_embedding"
         const val METADATA_FILE_NAME = "local_embedding.json"
         const val PART_FILE_NAME = "embedding_import.part"
+        const val DOWNLOAD_PART_FILE_NAME = "embedding_download.part"
     }
 }

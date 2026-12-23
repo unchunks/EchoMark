@@ -95,6 +95,16 @@ class ModelCatalogDownloaderTest {
     }
 
     @Test
+    fun 埋め込みモデルも_起動し直した後に取り込める() = runBlocking {
+        downloader().start(ModelCatalog.embedding)
+
+        client.progress = progress(ModelDownloadProgress.Status.SUCCESSFUL)
+        downloader().refresh()
+
+        assertEquals(listOf(ModelCatalog.embedding), installs)
+    }
+
+    @Test
     fun アプリを起動し直しても続きから進み具合を読める() = runBlocking {
         downloader().start(entry)
 

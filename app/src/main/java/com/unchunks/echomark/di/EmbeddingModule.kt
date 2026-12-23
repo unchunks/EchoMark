@@ -33,7 +33,7 @@ abstract class EmbeddingModule {
     companion object {
         /**
          * 設定に合わせて、端末内の埋め込みモデルかクラウドの埋め込み API を使う。
-         * 端末内は、ユーザーが取り込んだモデル([EmbeddingModelManager])があればそれを、無ければ同梱の EmbeddingGemma を使う。
+         * 端末内は、ユーザーが取り込んだモデル([EmbeddingModelManager])を使う。無ければ埋め込みは作れない。
          * 作る場所を変えたら、全ブックマークの埋め込みを作り直す(済んだ分は版が合うので飛ばす)。
          */
         @Provides

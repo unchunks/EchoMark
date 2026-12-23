@@ -75,7 +75,7 @@ val EMBEDDING_API_PROVIDERS: List<ApiProvider> = listOf(ApiProvider.GEMINI, ApiP
 
 /**
  * 検索用の埋め込み(ベクトル)を作る場所。意味での検索・関連・重複の検出・チャットの資料探しに使う。
- * 端末内なら同梱・取り込んだ埋め込みモデル、クラウド API なら [apiProvider] の埋め込み API で作る。
+ * 端末内なら取り込んだ埋め込みモデル、クラウド API なら [apiProvider] の埋め込み API で作る。
  * 作る場所を変えるとベクトルの版が変わるため、全ブックマークの埋め込みを作り直す。
  * @property apiProvider クラウド API で作るときの提供元([EMBEDDING_API_PROVIDERS] のどれか)
  */

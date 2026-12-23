@@ -45,6 +45,7 @@ import com.unchunks.components.composeui.readableWidth
 import com.unchunks.components.embedding.EmbeddingModelProfile
 import com.unchunks.components.llm.ApiProvider
 import com.unchunks.echomark.data.ai.model.LocalModelInfo
+import com.unchunks.echomark.data.ai.model.ModelCatalog
 import com.unchunks.echomark.data.ai.model.ModelCatalogEntry
 import com.unchunks.echomark.data.ai.model.ModelImportState
 import com.unchunks.echomark.domain.provider.EmbeddingModels
@@ -87,8 +88,8 @@ class AiSettingsActions(
     /** 埋め込みモデルのファイルを選ぶ(取り込むモデルの種類を渡す。ファイル選択画面は呼び出し側で開く) */
     val onPickEmbeddingModel: (EmbeddingModelProfile) -> Unit = {},
     val onCancelEmbeddingImport: () -> Unit = {},
-    /** 取り込んだ埋め込みモデルを消して、同梱のモデルに戻す */
-    val onRevertEmbeddingModel: () -> Unit = {},
+    /** 埋め込みモデルを消す */
+    val onDeleteEmbeddingModel: () -> Unit = {},
     /** 検索用の埋め込みを作る場所(端末内・クラウド API の提供元)を変える */
     val onSetEmbeddingSetting: (EmbeddingSetting) -> Unit = {},
     val onSelectProvider: (AiTask, ApiProvider) -> Unit = { _, _ -> },
@@ -170,7 +171,7 @@ fun AiSettingsScreen(
                 embeddingPicker.launch(arrayOf("*/*"))
             },
             onCancelEmbeddingImport = viewModel::cancelEmbeddingImport,
-            onRevertEmbeddingModel = viewModel::revertEmbeddingModel,
+            onDeleteEmbeddingModel = viewModel::deleteEmbeddingModel,
             onSetEmbeddingSetting = viewModel::setEmbeddingSetting,
             onSelectProvider = viewModel::setApiProvider,
             onSetModel = viewModel::setApiModel,
@@ -308,7 +309,10 @@ fun AiSettingsContent(
                     importState = uiState.embeddingImportState,
                     onPickModel = actions.onPickEmbeddingModel,
                     onCancelImport = actions.onCancelEmbeddingImport,
-                    onRevert = actions.onRevertEmbeddingModel
+                    onDelete = actions.onDeleteEmbeddingModel,
+                    downloadState = uiState.catalogDownload,
+                    onDownload = { actions.onDownloadCatalogModel(ModelCatalog.embedding) },
+                    onCancelDownload = actions.onCancelCatalogDownload
                 )
             }
             uiState.embeddingProgress?.takeIf { !it.isComplete }?.let { EmbeddingIndexProgress(it) }

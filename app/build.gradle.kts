@@ -36,11 +36,6 @@ android {
         ignoreTestSources = true
     }
 
-    androidResources {
-        // MediaPipe はモデル(assets の .task)を AssetFileDescriptor 経由でファイルとして直接読むため、無圧縮で格納する
-        noCompress += "task"
-    }
-
     packaging {
         resources {
             // PdfBox-Android が依存する BouncyCastle の耐量子暗号(PQC)のパラメータ表(約 4MB)。

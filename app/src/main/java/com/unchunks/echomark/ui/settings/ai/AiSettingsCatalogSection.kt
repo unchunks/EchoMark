@@ -122,27 +122,33 @@ internal fun ModelCatalogSection(
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
     )
     confirming?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { confirming = null },
-            title = { Text("「${entry.name}」をダウンロードしますか?") },
-            text = {
-                Text(
-                    "${formatBytes(entry.sizeBytes)}を Hugging Face からダウンロードします(ライセンス: ${entry.license})。" +
-                        "取り込むまでの間は、その2倍の空き容量を使います。",
-                    style = MaterialTheme.typography.bodyMedium.japaneseParagraph()
-                )
+        CatalogDownloadDialog(
+            entry = entry,
+            onConfirm = {
+                confirming = null
+                onDownload(entry)
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirming = null
-                        onDownload(entry)
-                    }
-                ) { Text("ダウンロード") }
-            },
-            dismissButton = { TextButton(onClick = { confirming = null }) { Text("キャンセル") } }
+            onDismiss = { confirming = null }
         )
     }
+}
+
+/** [entry] をダウンロードしてよいかを確かめる。 */
+@Composable
+internal fun CatalogDownloadDialog(entry: ModelCatalogEntry, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("「${entry.name}」をダウンロードしますか?") },
+        text = {
+            Text(
+                "${formatBytes(entry.sizeBytes)}を Hugging Face からダウンロードします(ライセンス: ${entry.license})。" +
+                    "取り込むまでの間は、その2倍の空き容量を使います。",
+                style = MaterialTheme.typography.bodyMedium.japaneseParagraph()
+            )
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("ダウンロード") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("キャンセル") } }
+    )
 }
 
 @Composable
@@ -213,12 +219,13 @@ private fun RecommendationLabel(recommendation: ModelRecommendation) {
 
 /** [entry] でできること(取り込み済み・ダウンロード中・ダウンロードする・ブラウザで入手する)。 */
 @Composable
-private fun CatalogAction(
+internal fun CatalogAction(
     entry: ModelCatalogEntry,
     isInstalled: Boolean,
     state: CatalogDownloadState,
     onDownload: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    downloadLabel: String = "ダウンロード"
 ) {
     when {
         isInstalled -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,7 +272,7 @@ private fun CatalogAction(
                 enabled = state !is CatalogDownloadState.Downloading && state !is CatalogDownloadState.Installing
             ) {
                 ButtonIcon(Icons.Outlined.Download)
-                Text("ダウンロード")
+                Text(downloadLabel)
             }
         }
     }
