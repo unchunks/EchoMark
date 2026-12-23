@@ -383,6 +383,12 @@ internal fun PrivacyDialog(backends: Set<LlmBackend>, onDismiss: () -> Unit) {
                     "本文とプレビュー画像を取得するため、保存したページにアクセスします。"
                 )
                 PrivacyPoint(
+                    "Google のライブラリ(文字の読み取り・画像のラベル付け)",
+                    "画像や読み取った文字は端末の中で処理し、Google に送りません。ライブラリには動作の速さや使われ方などの指標を" +
+                        "Google に送る仕組みがありますが、EchoMark はその送信を止めています。画像のラベル付けは Google Play 開発者サービスが" +
+                        "行うため、その側から Google に指標が送られることがあります。"
+                )
+                PrivacyPoint(
                     "API キー",
                     "端末内で暗号化して保存し、バックアップには含めません。"
                 )
@@ -406,92 +412,6 @@ private fun PrivacyPoint(title: String, body: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         Text(body, style = MaterialTheme.typography.bodyMedium.japaneseParagraph(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/**
- * アプリに同梱されるオープンソースのライブラリとライセンス(プロジェクトごとにまとめたもの)。
- * 依存との対応と出典は docs/third-party-licenses.md。依存を変えたら両方を直す。
- */
-private val OPEN_SOURCE_LIBRARIES = listOf(
-    "Android Jetpack(Compose・Room・WorkManager・DataStore・Navigation・Glance・ExifInterface ほか)" to "Apache License 2.0",
-    "Kotlin・kotlinx.coroutines・kotlinx.serialization" to "Apache License 2.0",
-    "Dagger / Hilt" to "Apache License 2.0",
-    "Material Icons" to "Apache License 2.0",
-    "MediaPipe Tasks(テキスト埋め込み)" to "Apache License 2.0",
-    "LiteRT-LM(端末内 AI のモデルの実行)" to "Apache License 2.0",
-    "Gson" to "Apache License 2.0",
-    "ObjectBox Java" to "Apache License 2.0",
-    "OkHttp・Okio" to "Apache License 2.0",
-    "Coil" to "Apache License 2.0",
-    "Timber" to "Apache License 2.0",
-    "PdfBox-Android" to "Apache License 2.0",
-    "Guava・Flogger" to "Apache License 2.0",
-    "Jackson・ClassMate・JSON Schema Generator・Swagger Annotations" to "Apache License 2.0",
-    "Firebase Components・Firebase Encoders・Google Data Transport" to "Apache License 2.0",
-    "Accompanist・greenrobot Essentials" to "Apache License 2.0",
-    "javax.inject・Jakarta Inject・JSR 305・JSpecify・Error Prone・J2ObjC・JetBrains のアノテーション" to "Apache License 2.0",
-    "jsoup" to "MIT License",
-    "Anthropic Java SDK" to "MIT License",
-    "Standard Webhooks・SLF4J" to "MIT License",
-    "Animal Sniffer のアノテーション" to "MIT License",
-    "Checker Framework のアノテーション" to "MIT License / GPL 2.0 with Classpath Exception",
-    "Protocol Buffers" to "BSD 3-Clause License",
-    "Bouncy Castle" to "Bouncy Castle Licence",
-    "LMDB(ObjectBox のネイティブライブラリに含まれる)" to "OpenLDAP Public License 2.8",
-    "MapLibre Native(場所の画面の地図の背景)" to "BSD 2-Clause License",
-    "MapLibre の Java ユーティリティ(turf・geojson)" to "Apache License 2.0",
-    "SQLCipher for Android(保存したデータの暗号化)" to "BSD 形式のライセンス(下に文面)"
-)
-
-/** アプリに同梱される、オープンソースでないライブラリと利用規約。 */
-private val NON_OPEN_SOURCE_COMPONENTS = listOf(
-    "ML Kit(文字認識・画像ラベル)" to "ML Kit Terms of Service",
-    "Google Play 開発者サービス・ODML Image" to "Android Software Development Kit License",
-    "ObjectBox(ネイティブライブラリ)" to "ObjectBox Binary Licence"
-)
-
-@Composable
-internal fun LicensesDialog(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("オープンソースライセンス") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    "EchoMark は次のオープンソースソフトウェアなどを利用しています。",
-                    style = MaterialTheme.typography.bodyMedium.japaneseParagraph()
-                )
-                HorizontalDivider()
-                OPEN_SOURCE_LIBRARIES.forEach { (name, license) -> LicenseEntry(name, license) }
-                HorizontalDivider()
-                Text("オープンソースでないもの(利用規約)", style = MaterialTheme.typography.titleSmall)
-                NON_OPEN_SOURCE_COMPONENTS.forEach { (name, terms) -> LicenseEntry(name, terms) }
-                HorizontalDivider()
-                Text("SQLCipher のライセンス", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    SQLCIPHER_LICENSE_TEXT,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("閉じる") } }
-    )
-}
-
-@Composable
-private fun LicenseEntry(name: String, license: String) {
-    Column {
-        Text(name, style = MaterialTheme.typography.bodyMedium.japaneseParagraph())
-        Text(
-            license,
-            style = MaterialTheme.typography.bodySmall.japaneseParagraph(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
