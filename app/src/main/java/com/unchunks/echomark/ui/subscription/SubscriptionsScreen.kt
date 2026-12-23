@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -504,7 +505,7 @@ internal fun scheduleLabel(subscription: Subscription): String? {
 
 /** 確認の頻度と、新着を通知するかを選ぶダイアログ */
 @Composable
-private fun ScheduleDialog(subscription: Subscription, onSave: (CheckInterval, Boolean) -> Unit, onDismiss: () -> Unit) {
+internal fun ScheduleDialog(subscription: Subscription, onSave: (CheckInterval, Boolean) -> Unit, onDismiss: () -> Unit) {
     var interval by rememberSaveable { mutableStateOf(subscription.checkInterval) }
     var notify by rememberSaveable { mutableStateOf(subscription.notify) }
     AlertDialog(
@@ -531,7 +532,10 @@ private fun ScheduleDialog(subscription: Subscription, onSave: (CheckInterval, B
                     }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = notify, role = Role.Switch, onValueChange = { notify = it })
+                        .padding(top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -542,7 +546,7 @@ private fun ScheduleDialog(subscription: Subscription, onSave: (CheckInterval, B
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    EchoMarkSwitch(checked = notify, onCheckedChange = { notify = it })
+                    EchoMarkSwitch(checked = notify, onCheckedChange = null)
                 }
             }
         },
