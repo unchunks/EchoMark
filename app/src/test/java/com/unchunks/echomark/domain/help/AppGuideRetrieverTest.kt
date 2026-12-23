@@ -20,6 +20,17 @@ class AppGuideRetrieverTest {
     }
 
     @Test
+    fun 購読と新着の質問はそれぞれの節が先頭に来る() {
+        assertEquals("subscribe", idsFor("論文をキーワードで購読したい").first())
+        assertEquals("subscribe", idsFor("購読の確認の頻度を変えたい").first())
+        assertEquals("inbox", idsFor("新着を捨てるとどうなる?").first())
+        assertEquals("inbox", idsFor("関連が低いって何?").first())
+        // 再発見通知と、ほかのサービスからの取り込みは、これまでどおりの節
+        assertEquals("notification", idsFor("再発見の通知の曜日を変えたい").first())
+        assertEquals("import", idsFor("Pocket から取り込みたい").first())
+    }
+
+    @Test
     fun 要約が作られないときは失敗の節を選ぶ() {
         assertEquals("ai-failed", idsFor("要約が作られない").first())
     }
