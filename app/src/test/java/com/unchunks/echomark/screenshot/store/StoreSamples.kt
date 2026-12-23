@@ -11,7 +11,10 @@ import com.unchunks.echomark.domain.bookmark.model.RecommendationReason
 import com.unchunks.echomark.domain.bookmark.model.SearchMatch
 import com.unchunks.echomark.domain.model.ChatMessage
 import com.unchunks.echomark.domain.model.Tag
+import com.unchunks.echomark.domain.subscription.InboxItem
+import com.unchunks.echomark.domain.subscription.SubscriptionType
 import com.unchunks.echomark.ui.components.PreviewSamples
+import com.unchunks.echomark.ui.inbox.InboxSubscriptionChip
 
 /**
  * Play ストアの掲載画像・紹介動画に使うサンプルデータ。
@@ -227,6 +230,38 @@ internal object StoreSamples {
     // ---- 意味で探す ----
 
     /** キーワードには一致しないが、意味の近さで見つかる検索語 */
+    /** 「新着」タブに届いた記事(架空のサイト)。最後の1件は「関連が低い」の欄に入る */
+    val inbox = listOf(
+        InboxItem(
+            1, 1, "睡眠 研究", SubscriptionType.SEARCH, null, "https://news.example.jp/sleep-light",
+            "朝の光を浴びる人ほど寝つきが早い — 大学の研究チームが調査",
+            "起きてから 1 時間以内に外へ出る習慣と、寝つくまでの時間の関係を調べた。",
+            publishedAt = NOW - 2 * HOUR, fetchedAt = NOW - HOUR
+        ),
+        InboxItem(
+            2, 2, "たびメモ", SubscriptionType.RSS, null, "https://travel.example.jp/kyoto-winter",
+            "冬の京都を静かに歩く — 雪の日に行きたい庭 5 選",
+            "観光客が少ない 1〜2 月に訪れたい庭園を、行き方と一緒に紹介します。",
+            publishedAt = NOW - 5 * HOUR, fetchedAt = NOW - HOUR
+        ),
+        InboxItem(
+            3, 3, "からだラボ チャンネル", SubscriptionType.YOUTUBE, null, "https://video.example.jp/stretch",
+            "寝る前の 10 分ストレッチ — 肩と腰をゆるめる", null,
+            publishedAt = NOW - 20 * HOUR, fetchedAt = NOW - HOUR
+        ),
+        InboxItem(
+            4, 1, "睡眠 研究", SubscriptionType.SEARCH, null, "https://news.example.jp/bed-sale",
+            "寝具フェアが週末に開催", null,
+            publishedAt = NOW - 22 * HOUR, fetchedAt = NOW - HOUR, relevance = 0.1, lowRelevance = true
+        )
+    )
+
+    val inboxChips = listOf(
+        InboxSubscriptionChip(1, "睡眠 研究", 2),
+        InboxSubscriptionChip(2, "たびメモ", 1),
+        InboxSubscriptionChip(3, "からだラボ チャンネル", 1)
+    )
+
     const val SEARCH_QUERY = "ぐっすり眠りたい"
 
     val searchResults = listOf(sleep, stretch, habitBook)

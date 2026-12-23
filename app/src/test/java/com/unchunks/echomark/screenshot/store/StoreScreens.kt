@@ -34,6 +34,9 @@ import com.unchunks.echomark.ui.explore.ExploreScreen
 import com.unchunks.echomark.ui.graph.GraphContent
 import com.unchunks.echomark.ui.graph.GraphMode
 import com.unchunks.echomark.ui.graph.GraphUiState
+import com.unchunks.echomark.ui.inbox.InboxActions
+import com.unchunks.echomark.ui.inbox.InboxContent
+import com.unchunks.echomark.ui.inbox.InboxUiState
 import com.unchunks.echomark.ui.navigation.AdaptiveLayout
 import com.unchunks.echomark.ui.navigation.EchoMarkAppScaffold
 import com.unchunks.echomark.ui.navigation.ListDetailPanes
@@ -71,6 +74,16 @@ internal object StoreScreens {
             onNavigate = {},
             navigation = NavigationLayout.BAR,
             content = content
+        )
+    }
+
+    @Composable
+    fun Inbox(modifier: Modifier = Modifier) {
+        InboxContent(
+            state = InboxUiState(loaded = true, items = StoreSamples.inbox, hasSubscriptions = true, chips = StoreSamples.inboxChips),
+            actions = InboxActions(),
+            modifier = modifier,
+            nowMillis = now
         )
     }
 
@@ -350,6 +363,7 @@ internal object StoreScreens {
 
     /** スマートフォンの画面。名前 → 画面 */
     val phoneScreens: Map<String, StoreScreen> = mapOf(
+        "inbox" to StoreScreen { TopLevel("inbox") { Inbox(modifier = it) } },
         "home" to StoreScreen { TopLevel("bookmarks") { Home(modifier = it) } },
         "share" to StoreScreen { Share() },
         "detail" to StoreScreen(detailScroll) { Detail() },
