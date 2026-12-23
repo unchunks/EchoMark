@@ -87,7 +87,7 @@ class StoreGraphicsScreenshotTest {
                 scale = 0.4f,
                 modifier = Modifier.offset(x = 326.dp, y = 34.dp).rotate(-8f)
             ) {
-                StoreScreens.phoneScreens.getValue("home").content()
+                StoreScreens.phoneScreens.getValue("inbox").content()
             }
         }
     }
