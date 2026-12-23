@@ -1,5 +1,7 @@
 package com.unchunks.echomark.data.ai.model
 
+import com.unchunks.components.embedding.EmbeddingModelProfile
+import com.unchunks.echomark.domain.provider.EmbeddingModels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -23,14 +25,17 @@ class ModelImportValidatorTest {
     }
 
     @Test
-    fun 埋め込みモデルはtaskとtfliteを受け付けlitertlmは拒否() {
-        val ext = ModelImportValidator.EMBEDDING_EXTENSIONS
+    fun 埋め込みモデルは種類ごとの形式だけを受け付ける() {
+        val ext = EmbeddingModels.fileExtensions(EmbeddingModelProfile.GEMMA_V1)
         assertNull(ModelImportValidator.validate("embedding_gemma.task", gb, 10 * gb, ext))
         assertNull(ModelImportValidator.validate("model.TFLITE", gb, 10 * gb, ext))
         assertEquals(
             ModelImportError.UnsupportedFormat("m.litertlm", ext),
             ModelImportValidator.validate("m.litertlm", gb, 10 * gb, ext)
         )
+        val v2 = EmbeddingModels.fileExtensions(EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
+        assertNull(ModelImportValidator.validate("embeddinggemma-2-text-270m.litertlm", gb, 10 * gb, v2))
+        assertEquals(ModelImportError.UnsupportedFormat("m.task", v2), ModelImportValidator.validate("m.task", gb, 10 * gb, v2))
     }
 
     @Test
