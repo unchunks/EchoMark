@@ -12,6 +12,8 @@
 | `components/android/search/src/test/kotlin/.../RetrievalEvalTest.kt` | 上の計算の単体テスト(固定のベクトル)。モデル不要 |
 | `app/src/test/java/.../domain/search/EvalFixtureTest.kt` | 評価データの整合性と、評価の流れが通ることの確認。モデル不要 |
 | `app/src/androidTest/java/.../EmbeddingEvalInstrumentedTest.kt` | 実際の埋め込みモデルで評価データを埋め込み、指標としきい値の提案を出す |
+| `app/src/test/resources/eval/subscription_relevance.json` | 購読の関連度の評価データ。8 テーマについて、関連のある記事 5 件と、語や分野は近いが求めていない記事 4 件(架空の記事) |
+| `app/src/androidTest/java/.../RelevanceEvalInstrumentedTest.kt` | 購読のテーマ・残した記事・捨てた記事との近さの分布と、境目ごとに「関連が低い」へ分ける割合を出す(Logcat のタグ `RelevanceEval`) |
 
 評価データは `app/build.gradle.kts` の設定で androidTest の assets としても読める(同じファイルを共有)。
 
@@ -29,6 +31,7 @@
 1. 評価したいモデルを有効にする。
    - 同梱のモデル(`app/src/main/assets/embeddinggemma-300m/embedding_gemma.task`)を評価するなら、そのままでよい。
    - 別のモデルを評価するなら、アプリの「AI の設定 → 検索用の埋め込みモデル」で取り込む(種類は実際のファイルに合わせて選ぶ)。
+     EmbeddingGemma 2 は、Hugging Face の `litert-community/embeddinggemma-2-text-270m-litert-lm` の `embeddinggemma-2-text-270m.litertlm`(約 165 MB、Apache License 2.0)。
      計測のテストは取り込み済みのモデルがあればそれを使う。計測が終わったら「同梱のモデルに戻す」で戻せる。
 2. 実行する。
 
@@ -71,8 +74,7 @@ nDCG@1 = ...
 ## しきい値への反映
 
 1. モデルごとの値は `EmbeddingModelProfile`(`domain/provider/EmbeddingModelProfile.kt`)に書く。
-   EmbeddingGemma 2 は `GEMMA_V2_EXPERIMENTAL` の `maxSearchDistance` / `minRagSimilarity` / `maxContentChars` が
-   TODO(いまは v1 の値を仮に流用している)。
+   購読の関連度の境目も `minRagSimilarity` を基準にする。記事どうしの類似度が高めに出る分は `EmbeddingModels.documentSimilarityOffset` に書く。
 2. 評価データは 20 件・14 件と小さいので、提案値は目安として、実際のブックマークで検索した体感も合わせて決める。
    評価データを増やすときは `ja_bookmarks.json` に文書と質問を足す(質問の `relevant` には文書の ID を書く。
    質問の文を文書のタイトルや本文と同じにしない)。
@@ -97,3 +99,24 @@ nDCG@1 = ...
 - **この値は評価していない。** `ja_bookmarks.json` は「質問に関連する文書」の距離しか測れず、「同じ内容」と「同じ話題」の境目を決めるデータが無い。まず検索の採用の上限(`maxSearchDistance` = 0.4)より十分に小さい値で始めた。
 - 実機で調べるには、画面で候補の距離(「内容がよく似ています(距離 0.042)」)を見て、本当に同じ内容かを確かめる。多すぎれば「厳しめ」、見つからなければ「ゆるめ」にする。
 - モデルを替えたら、距離の分布が変わるので、同じ手順で見直す(`EmbeddingModelProfile` にはまだ重複用の値を持たせていない。モデルごとに分けるときは components 側のプロファイルに足す)。
+
+## 測った結果
+
+### EmbeddingGemma 2(文章用 270M、LiteRT-LM、CPU)— 2026-12-23、Pixel 9a
+
+- 速さ: 読み込みと質問 8 件で 2.7 秒、記事 1 件あたり約 0.19 秒
+- 検索: Recall@1 = 0.964、MRR = 1.000。距離は関連ありが 0.177〜0.308、関連なしが 0.315〜0.516
+  → `maxSearchDistance` = 0.35(関連ありに余裕を持たせた)、`minRagSimilarity` = 0.65
+- 購読の関連度: 「関連が低い」に入る割合(境目は「ゆるめ」0.60・「ふつう」0.65・「きびしめ」0.70)
+
+| 比べるもの | 強さ | 関連あり | 近いが違う | 別のテーマ |
+| --- | --- | --- | --- | --- |
+| テーマだけ | ゆるめ | 0% | 3% | 45% |
+| テーマだけ | ふつう | 2% | 21% | 87% |
+| テーマだけ | きびしめ | 10% | 56% | 96% |
+| テーマ + 残した記事 4 件 | ふつう | 2% | 21% | 83% |
+| 残した記事だけ(ブログなど) | ふつう | 7% | 50% | 88% |
+
+- 記事どうしの類似度は、関係が無くても高めに出る。差し引かないと、残した記事が 4 件あるだけで「別のテーマ」を分ける割合が 87% → 12% に落ちた。
+  0.08 を引くと 83% に戻る
+- 評価データは小さく、記事は架空。300M(MediaPipe)とクラウドの埋め込みは、この評価データではまだ測っていない

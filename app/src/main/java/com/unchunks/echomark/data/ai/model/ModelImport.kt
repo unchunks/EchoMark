@@ -101,9 +101,6 @@ object ModelImportValidator {
     /** 端末内 AI(LiteRT-LM)が読める形式 */
     val SUPPORTED_EXTENSIONS = listOf(LITERT_LM_EXTENSION, LEGACY_TASK_EXTENSION)
 
-    /** 埋め込みモデル(MediaPipe TextEmbedder)が読める形式 */
-    val EMBEDDING_EXTENSIONS = listOf(".task", ".tflite")
-
     /** コピー後にも作業領域が残るよう確保する余白 */
     const val STORAGE_MARGIN_BYTES = 100L * 1024 * 1024
 

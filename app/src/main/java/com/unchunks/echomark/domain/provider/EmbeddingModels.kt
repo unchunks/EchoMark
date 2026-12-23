@@ -15,6 +15,20 @@ object EmbeddingModels {
     val IMPORTABLE: List<EmbeddingModelProfile> =
         listOf(EmbeddingModelProfile.GEMMA_V1, EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
 
+    /**
+     * [profile] のモデルのファイルの形式(拡張子)。EmbeddingGemma 2 は LiteRT-LM、それ以外は MediaPipe の TextEmbedder で動かす。
+     * 種類と違うファイルを取り込んで、ベクトルに別のモデルの版を付けないようにする
+     */
+    fun fileExtensions(profile: EmbeddingModelProfile): List<String> =
+        if (profile == EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL) listOf(".litertlm") else listOf(".task", ".tflite")
+
+    /**
+     * 記事どうしの類似度が、質問(テーマ)と記事の類似度より高めに出る分。購読の関連度([com.unchunks.echomark.domain.subscription.Relevance])で、
+     * 残した・捨てた記事との近さから引き、テーマとの近さと同じ物差しにする。測っていないモデルは 0(引かない)
+     */
+    fun documentSimilarityOffset(profile: EmbeddingModelProfile): Double =
+        if (profile == EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL) 0.08 else 0.0
+
     fun findById(id: String): EmbeddingModelProfile? = IMPORTABLE.firstOrNull { it.id == id }
 
     /**

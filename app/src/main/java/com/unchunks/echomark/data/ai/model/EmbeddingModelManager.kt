@@ -37,7 +37,7 @@ data class EmbeddingModelInfo(
  * 埋め込みモデルのファイルを管理する。オンデバイス LLM の枠([ModelManager])とは別の枠で、
  * 取り込んだモデルが無いときはアセット同梱のモデル([EmbeddingModels.BUNDLED])を使う。
  *
- * ユーザーが SAF で選んだ `.task` / `.tflite` を `filesDir/models/` へコピーして取り込む。1つだけ保持し、
+ * ユーザーが SAF で選んだファイル(形式は [EmbeddingModels.fileExtensions])を `filesDir/models/` へコピーして取り込む。1つだけ保持し、
  * 取り込み直すと置き換える。ファイルの形式からはどのモデルか分からないため、取り込み時に
  * [EmbeddingModels.IMPORTABLE] から選んでもらい、それが保存するベクトルの版としきい値を決める。
  * 取り込み・削除で有効なモデルが変わったら、全ブックマークの埋め込みを作り直す。
@@ -133,7 +133,7 @@ class EmbeddingModelManager @Inject constructor(
                 _importState.value = ModelImportState.Failed(ModelImportError.UnknownModelProfile)
                 return
             }
-            val extensions = ModelImportValidator.EMBEDDING_EXTENSIONS
+            val extensions = EmbeddingModels.fileExtensions(profile)
             val (displayName, size) = copier.queryNameAndSize(uri)
             ModelImportValidator.validate(displayName, size, copier.allocatableBytes(modelsDir), extensions)?.let {
                 _importState.value = ModelImportState.Failed(it)

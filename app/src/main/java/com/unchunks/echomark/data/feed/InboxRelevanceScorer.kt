@@ -6,6 +6,7 @@ import com.unchunks.echomark.data.local.dao.SubscriptionDao
 import com.unchunks.echomark.data.local.dao.SubscriptionItemDao
 import com.unchunks.echomark.data.local.entity.SubscriptionEntity
 import com.unchunks.echomark.data.local.entity.SubscriptionItemEntity
+import com.unchunks.echomark.domain.provider.EmbeddingModels
 import com.unchunks.echomark.domain.subscription.FeedFilter
 import com.unchunks.echomark.domain.subscription.InboxState
 import com.unchunks.echomark.domain.subscription.Relevance
@@ -60,9 +61,10 @@ class InboxRelevanceScorer @Inject constructor(
         val kept = judged.filter { it.state == InboxState.KEPT.name }.mapNotNull { it.embedding?.toVector() }
         val dismissed = judged.filter { it.state == InboxState.DISMISSED.name }.mapNotNull { it.embedding?.toVector() }
         val topic = topicText(subscription)?.let { provider.embedQuery(it) }
+        val documentOffset = EmbeddingModels.documentSimilarityOffset(provider.profile)
         for (item in pending) {
             val vector = provider.embedDocument(textOf(item))
-            itemDao.setRelevance(item.id, vector.toBytes(), version, Relevance.score(vector, topic, kept, dismissed))
+            itemDao.setRelevance(item.id, vector.toBytes(), version, Relevance.score(vector, topic, kept, dismissed, documentOffset))
         }
         return pending.size
     }

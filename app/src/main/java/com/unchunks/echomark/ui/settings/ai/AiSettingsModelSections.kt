@@ -350,13 +350,13 @@ internal fun EmbeddingModelSection(
             Text(
                 "モデルを変えると、保存済みのブックマークの検索インデックスを新しいモデルで作り直します" +
                     "(その間、まだ作り直していないブックマークは意味での検索・関連ブックマーク・チャットに出ません)。" +
-                    "対応形式: .task / .tflite",
+                    "対応形式: EmbeddingGemma 300M は .task / .tflite、EmbeddingGemma 2 は .litertlm",
                 style = MaterialTheme.typography.bodySmall.japaneseParagraph(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (model?.profile?.experimental == true) {
                 SettingsNotice(
-                    text = "実験的なモデルです。端末の MediaPipe が読み込めないと、検索インデックスを作れず意味での検索が使えなくなります。" +
+                    text = "実験的なモデルです。端末で読み込めないと、検索インデックスを作れず意味での検索が使えなくなります。" +
                         "その場合は「同梱のモデルに戻す」を選んでください。",
                     icon = Icons.Outlined.WarningAmber,
                     isWarning = true

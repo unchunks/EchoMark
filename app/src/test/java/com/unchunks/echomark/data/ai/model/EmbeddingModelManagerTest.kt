@@ -71,12 +71,12 @@ class EmbeddingModelManagerTest {
 
     @Test
     fun 取り込むと選んだ種類のモデルになり_再埋め込みを積む() {
-        manager.startImport(uriOf("v2.task"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
+        manager.startImport(uriOf("v2.litertlm"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
 
         val installed = manager.installedModel.value
         assertNotNull(installed)
         assertEquals(EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL, installed!!.profile)
-        assertEquals("v2.task", installed.file.displayName)
+        assertEquals("v2.litertlm", installed.file.displayName)
         assertTrue(manager.modelFile()!!.isFile)
         assertEquals(EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL, manager.activeProfile())
         assertNotEquals("bundled", manager.sourceKey())
@@ -103,6 +103,15 @@ class EmbeddingModelManagerTest {
     }
 
     @Test
+    fun 選んだ種類と形式が違うファイルは取り込まない() {
+        manager.startImport(uriOf("embedding_gemma.task"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
+
+        val error = (manager.importState.value as ModelImportState.Failed).error
+        assertEquals(listOf(".litertlm"), (error as ModelImportError.UnsupportedFormat).extensions)
+        assertNull(manager.installedModel.value)
+    }
+
+    @Test
     fun 一覧に無い種類は取り込まない() {
         val unknown = EmbeddingModelProfile.GEMMA_V1.copy(id = "unknown", modelVersion = "unknown-v1")
 
@@ -114,7 +123,7 @@ class EmbeddingModelManagerTest {
 
     @Test
     fun 同梱のモデルに戻すとファイルを消して再埋め込みを積む() {
-        manager.startImport(uriOf("v2.task"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
+        manager.startImport(uriOf("v2.litertlm"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
         val file = manager.modelFile()!!
         workManager.cancelAllWork().result.get()
 
@@ -129,7 +138,7 @@ class EmbeddingModelManagerTest {
 
     @Test
     fun 取り込んだ内容は作り直したマネージャにも残る() {
-        manager.startImport(uriOf("v2.task"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
+        manager.startImport(uriOf("v2.litertlm"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
 
         val reloaded = newManager()
 
@@ -139,7 +148,7 @@ class EmbeddingModelManagerTest {
 
     @Test
     fun ファイルが欠けたら同梱のモデルとして扱う() {
-        manager.startImport(uriOf("v2.task"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
+        manager.startImport(uriOf("v2.litertlm"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
         manager.modelFile()!!.delete()
 
         // 同梱のモデルで作ったベクトルに、取り込んだモデルの版を付けない
@@ -149,10 +158,10 @@ class EmbeddingModelManagerTest {
 
     @Test
     fun LLMの枠のファイルとは別に保存する() {
-        manager.startImport(uriOf("v2.task"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
+        manager.startImport(uriOf("v2.litertlm"), EmbeddingModelProfile.GEMMA_V2_EXPERIMENTAL)
 
         val names = File(context.filesDir, "models").list().orEmpty().toSet()
-        assertTrue(names.toString(), "local_embedding.task" in names)
+        assertTrue(names.toString(), "local_embedding.litertlm" in names)
         assertFalse(names.toString(), names.any { it.startsWith("local_llm") })
     }
 

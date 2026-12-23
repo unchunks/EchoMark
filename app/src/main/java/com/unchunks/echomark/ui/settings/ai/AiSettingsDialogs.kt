@@ -42,7 +42,8 @@ internal fun EmbeddingProfileDialog(onSelect: (EmbeddingModelProfile) -> Unit, o
                 EmbeddingModels.IMPORTABLE.forEach { profile ->
                     RadioItem(
                         title = profile.displayName,
-                        description = "${profile.dimensions} 次元・最大 ${profile.maxInputTokens} トークン",
+                        description = "${profile.dimensions} 次元・最大 ${profile.maxInputTokens} トークン・" +
+                            EmbeddingModels.fileExtensions(profile).joinToString(" / "),
                         selected = profile == selected,
                         onClick = { selected = profile }
                     )

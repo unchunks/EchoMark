@@ -42,6 +42,16 @@ class RelevanceTest {
     }
 
     @Test
+    fun 記事どうしの近さは差し引いてからテーマとの近さと比べる() {
+        // 残した記事とだけ比べるとき
+        assertEquals(0.9, Relevance.score(x, null, listOf(x), emptyList(), documentOffset = 0.1)!!, 1e-9)
+        // テーマとの近さからは引かない
+        assertEquals(1.0, Relevance.score(x, x, listOf(x), emptyList(), documentOffset = 0.1)!!, 1e-9)
+        // 捨てた記事との近さからも引く: 残した記事と同じ近さなら下げない
+        assertEquals(0.9, Relevance.score(x, null, listOf(x), listOf(x), documentOffset = 0.1)!!, 1e-9)
+    }
+
+    @Test
     fun 強さごとの境目は基準からずらす() {
         assertEquals(0.5, Relevance.threshold(0.5, RelevanceLevel.STANDARD), 1e-9)
         assertTrue(Relevance.threshold(0.5, RelevanceLevel.LOOSE) < 0.5)
