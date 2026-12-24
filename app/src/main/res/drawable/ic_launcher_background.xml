@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ランチャーアイコンの背景: ブランドのインディゴ(上から下へわずかに暗くする) -->
+<!--
+  ランチャーアイコンの背景: 既定のデザイン「やまびこ」の、夜明け前の空と山並み。
+  手前の山の頂を中央に置き、前景のしおりの切れ込みにちょうど重ねる。
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -10,17 +13,25 @@
         <aapt:attr name="android:fillColor">
             <gradient
                 android:endX="54"
-                android:endY="108"
+                android:endY="84"
                 android:startX="54"
-                android:startY="0"
+                android:startY="14"
                 android:type="linear">
                 <item
-                    android:color="#FF4A55A7"
+                    android:color="#FF0E5A56"
                     android:offset="0.0" />
                 <item
-                    android:color="#FF313D8E"
+                    android:color="#FF4FA294"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
+    <!-- 奥の山 -->
+    <path
+        android:fillColor="#FF17695F"
+        android:pathData="M0,74L20,58Q23,55.6 26,58L44,73L66,72L82,56Q85,53.4 88,56L108,75V108H0z" />
+    <!-- 手前の山。頂はしおりの切れ込みに重なる -->
+    <path
+        android:fillColor="#FF07332F"
+        android:pathData="M0,90Q22,86 34,77L52,64.4Q54,63 56,64.4L74,77Q86,86 108,90V108H0z" />
 </vector>

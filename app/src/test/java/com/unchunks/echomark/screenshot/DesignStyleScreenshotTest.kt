@@ -8,6 +8,8 @@ import com.unchunks.echomark.domain.bookmark.model.Bookmark
 import com.unchunks.echomark.domain.bookmark.model.BookmarkType
 import com.unchunks.echomark.domain.model.Tag
 import com.unchunks.echomark.domain.repository.DesignStyle
+import com.unchunks.echomark.domain.bookmark.model.RecommendationReason
+import com.unchunks.echomark.domain.bookmark.model.Recommendation
 import com.unchunks.echomark.domain.repository.LlmBackend
 import com.unchunks.echomark.domain.repository.RediscoverSettings
 import com.unchunks.echomark.domain.subscription.InboxItem
@@ -77,7 +79,7 @@ class DesignStyleScreenshotTest {
     )
 
     @Composable
-    private fun LibraryFrame(topNotice: (@Composable () -> Unit)? = null) {
+    private fun LibraryFrame(state: BookmarkListUiState = listState, topNotice: (@Composable () -> Unit)? = null) {
         val layout = currentAdaptiveLayout()
         EchoMarkAppScaffold(
             showNavigation = true,
@@ -86,7 +88,7 @@ class DesignStyleScreenshotTest {
             navigation = layout.navigation
         ) { modifier ->
             BookmarkListContent(
-                uiState = listState,
+                uiState = state,
                 snackbarHostState = SnackbarHostState(),
                 callbacks = BookmarkListCallbacks(),
                 nowMillis = now,
@@ -172,6 +174,21 @@ class DesignStyleScreenshotTest {
     fun libraryYamabiko() = screenshot.captureScreenLightDark(
         "design_yamabiko_library", heightDp = 860, designStyle = DesignStyle.YAMABIKO
     ) { LibraryFrame() }
+
+    /** 「次に読む」のカードも、一覧のカードと同じ白(ダークは一段明るい面)にそろえる */
+    @Test
+    fun libraryYamabikoRecommendations() = screenshot.captureScreenLightDark(
+        "design_yamabiko_library_recommendations", heightDp = 860, designStyle = DesignStyle.YAMABIKO
+    ) {
+        LibraryFrame(
+            listState.copy(
+                rediscover = emptyList(),
+                recommendations = listOf(
+                    Recommendation(listState.rediscover.first(), RecommendationReason.Recent)
+                )
+            )
+        )
+    }
 
     /** 文字を大きくしているときは、題名と重なる日・月を描かない */
     @Test
