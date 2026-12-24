@@ -145,6 +145,7 @@ fun InboxContent(
             EchoMarkTopAppBar(
                 title = { Text("新着", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 scrollBehavior = scrollBehavior,
+                scenic = true,
                 actions = {
                     if (state.checking) {
                         CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)

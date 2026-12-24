@@ -106,7 +106,7 @@ class AppSettingsRepositoryImpl @Inject constructor(
     // 名前の変わった・無くなったデザインが保存されていたら既定に戻す
     override val designStyle: Flow<DesignStyle> = data.map { prefs ->
         prefs[KEY_DESIGN_STYLE]?.let { name -> DesignStyle.entries.firstOrNull { it.name == name } }
-            ?: DesignStyle.CLASSIC
+            ?: DesignStyle.DEFAULT
     }.distinctUntilChanged()
 
     override val onboardingCompleted: Flow<Boolean> = data.map { it[KEY_ONBOARDING_COMPLETED] ?: false }

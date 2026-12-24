@@ -95,6 +95,17 @@ internal fun EchoMarkNavigationBar(
         // クリアはガラスのバー。アプリの枠(EchoMarkAppScaffold)では中身の上に重ね、裏の中身をぼかして映す。
         // ここ(単体で描くとき)は映す中身が無いので、ガラスの色と光だけを描く
         DesignStyle.CLEAR -> GlassNavigationBar(selectedRoute, onNavigate, modifier = modifier, labelLines = labelLines)
+        // やまびこは、選んだタブに日(月)の色を灯す
+        DesignStyle.YAMABIKO -> NavigationBar(modifier = modifier) {
+            TopLevelItems(
+                selectedRoute, onNavigate, labelLines,
+                NavigationBarItemDefaults.colors(
+                    selectedIconColor = colors.onTertiaryContainer,
+                    selectedTextColor = colors.onSurface,
+                    indicatorColor = colors.tertiaryContainer
+                )
+            )
+        }
         DesignStyle.CLASSIC -> NavigationBar(modifier = modifier) {
             TopLevelItems(selectedRoute, onNavigate, labelLines)
         }
@@ -338,6 +349,15 @@ internal fun EchoMarkNavigationRail(
     }
     // ボトムバーと同じ描き分けを、縦のレールにも当てる
     when (EchoMarkDesign.style) {
+        DesignStyle.YAMABIKO -> NavigationRail(modifier = modifier) {
+            items(
+                NavigationRailItemDefaults.colors(
+                    selectedIconColor = colors.onTertiaryContainer,
+                    selectedTextColor = colors.onSurface,
+                    indicatorColor = colors.tertiaryContainer
+                )
+            )
+        }
         DesignStyle.CLASSIC -> NavigationRail(modifier = modifier) { items(NavigationRailItemDefaults.colors()) }
         // エコー・ソフトは、画面の端から離した角の丸い浮いたレール(エコーはトーナルな面、ソフトは光と影)
         DesignStyle.ECHO, DesignStyle.SOFT -> {

@@ -33,7 +33,7 @@ val LocalElevatedSurface = staticCompositionLocalOf { false }
 fun designSheetContainerColor(): Color {
     val c = MaterialTheme.colorScheme
     return when (LocalDesignStyle.current) {
-        DesignStyle.CLASSIC, DesignStyle.ECHO -> BottomSheetDefaults.ContainerColor
+        DesignStyle.YAMABIKO, DesignStyle.CLASSIC, DesignStyle.ECHO -> BottomSheetDefaults.ContainerColor
         DesignStyle.PAPER, DesignStyle.SOFT -> c.surface
         DesignStyle.CLEAR -> if (EchoMarkDesign.isDark) c.surfaceContainerLow else c.surface
     }

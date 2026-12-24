@@ -70,6 +70,8 @@ import com.unchunks.echomark.ui.theme.designTypography
 import com.unchunks.echomark.ui.theme.softRaised
 import java.time.DayOfWeek
 import com.unchunks.echomark.ui.design.EchoMarkButton
+import com.unchunks.echomark.ui.design.yamabikoScene
+import com.unchunks.echomark.ui.design.yamabikoScenery
 
 /*
  * 設定画面([SettingsContent])から開くダイアログ。
@@ -188,7 +190,7 @@ internal fun DesignStyleDialog(
 }
 
 /**
- * デザインの縮図。地色・見出しの書体と、そのデザインらしいカード(クラシックはトーナルな面、
+ * デザインの縮図。地色・見出しの書体と、そのデザインらしいカード(やまびこは山並み、クラシックはトーナルな面、
  * エコーは吹き出し形の強調、ペーパーは罫線、クリアは白い角丸、ソフトは光と影で浮かせた面)を、今の明暗に合わせて描く。読み上げは行の文言に任せる
  */
 @Composable
@@ -197,6 +199,9 @@ private fun DesignStylePreview(style: DesignStyle) {
     val colors = designColorScheme(style, dark)
     val frameShape = designShapes(style).small
     val card = when (style) {
+        DesignStyle.YAMABIKO -> Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .yamabikoScenery(yamabikoScene(colors), discX = 0.72f, sink = { 0f })
         DesignStyle.CLASSIC -> Modifier.background(colors.surfaceContainerHigh, RoundedCornerShape(6.dp))
         DesignStyle.ECHO -> Modifier.background(
             colors.primaryContainer,

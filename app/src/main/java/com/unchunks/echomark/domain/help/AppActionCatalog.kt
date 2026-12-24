@@ -86,6 +86,7 @@ object AppActionCatalog {
         simple("theme_dark", AppAction.SetTheme(ThemeMode.DARK), "テーマをダークにする", "ダーク", "暗く"),
         simple("theme_light", AppAction.SetTheme(ThemeMode.LIGHT), "テーマをライトにする", "ライト", "明るく"),
         simple("theme_system", AppAction.SetTheme(ThemeMode.SYSTEM), "テーマを端末の設定に合わせる"),
+        simple("design_yamabiko", AppAction.SetDesign(DesignStyle.YAMABIKO), "デザインをやまびこにする", "やまびこ"),
         simple("design_classic", AppAction.SetDesign(DesignStyle.CLASSIC), "デザインをクラシックにする", "クラシック"),
         simple("design_echo", AppAction.SetDesign(DesignStyle.ECHO), "デザインをエコーにする", "エコー"),
         simple("design_paper", AppAction.SetDesign(DesignStyle.PAPER), "デザインをペーパーにする", "ペーパー"),

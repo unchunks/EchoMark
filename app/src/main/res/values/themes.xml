@@ -2,7 +2,7 @@
 <resources>
 
     <!--
-      起動時のスプラッシュ(Android 12+ の OS 標準)はブランドのインディゴにアイコンを載せる。
+      起動時のスプラッシュ(Android 12+ の OS 標準)は既定のデザインの松の青緑にアイコンを載せる。
       設定の読み込みが終わるまで MainActivity で表示を保持する。
     -->
     <style name="Theme.EchoMark" parent="android:Theme.Material.Light.NoActionBar">

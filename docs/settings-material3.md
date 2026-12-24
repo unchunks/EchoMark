@@ -53,27 +53,40 @@ AI のカードは `shapes.extraLarge`（28 dp）とトーナルなコンテナ�
 
 ### デザインの切り替え
 
-「表示」の「デザイン」で、アプリ全体の配色・書体・形状を切り替える。テーマ（明暗）とダイナミックカラーとは独立した設定で、既定はクラシック。ダイナミックカラーがオンの間は配色だけを壁紙に合わせ、書体と形状は選んだデザインのものを使う。トークンは `ui/theme/DesignStyles.kt`、トークンで表せない部品の違いは `EchoMarkDesign` にまとめる。
+「表示」の「デザイン」で、アプリ全体の配色・書体・形状を切り替える。テーマ（明暗）とダイナミックカラーとは独立した設定で、既定はやまびこ(`DesignStyle.DEFAULT`)。ダイナミックカラーがオンの間は配色だけを壁紙に合わせ、書体と形状は選んだデザインのものを使う。トークンは `ui/theme/DesignStyles.kt`、トークンで表せない部品の違いは `EchoMarkDesign` にまとめる。
 
 | デザイン | 配色 | 書体 | 形状（small / medium / extraLarge） | 部品の違い |
 | --- | --- | --- | --- | --- |
+| やまびこ（既定） | 朝霧の地に松の青緑、日の柿色。ダークは夜の山に月の金色 | display・headline・titleLarge を Bold、titleMedium・titleSmall を SemiBold | 10 / 20 / 30 dp | タブの最初の画面の上のバーに山並みの景色（下の「やまびこの景色」）。追加ボタンと選んだタブに日・月の色。カードは白（ダークは一段明るい面）。「今日の再発見」は響きの輪が広がる `primaryContainer` の帯 |
 | クラシック | ブランドのインディゴとティール | 共通の `Typography` | 8 / 16 / 28 dp | なし |
 | エコー | 彩度を上げたインディゴとティール。地色とコンテナの段差を広げる | 見出しとタイトルを SemiBold、headline を拡大 | 12 / 24 / 32 dp | 一覧の「今日の再発見」を `primaryContainer` の吹き出し形の帯に載せる。カードの AI 要約を `surfaceContainerLowest` の面とティールの印で強調する。ボトムバーは画面の端から離した角丸 32dp の浮いたバー（置き場所は通常の bottomBar のままなので、インセットと中身の余白の扱いは変わらない） |
 | ペーパー | 紙色の地、墨色の文字、黄土色のアクセント | display・headline・titleLarge・titleMedium を端末の明朝体 | 4 / 6 / 12 dp | カードは地色に `outlineVariant` の罫線。ナビゲーションバーは地色と上端の罫線 |
 | クリア（iPhone 風） | 淡い灰色の地（ダークは黒）に白い（ダークは灰色の）カード、青のアクセント。iOS 標準の青は白地で 4.5:1 に届かないため一段濃くする | display・headline・titleLarge を Bold、titleMedium・titleSmall を SemiBold（フォントは同梱しない） | 8 / 12 / 20 dp | カードは `surfaceContainerLow`（ライトは白）。ボトムバーはリキッドグラス風のガラスのバー（`GlassNavigationBar`）。中身の上に重ね、アプリの枠が記録した中身（`GraphicsLayer`）をバーの位置でぼかして映し、白（ダークは黒）を 72%（62%）重ねて上側の映り込みと縁の反射を描く。ブックマークと「新着」の一覧はバーの裏まで続き（覆う高さは `LocalBottomBarOverlap` で伝え、一覧は外側の余白から除いて（`withoutBottomBarOverlap`）contentPadding で空け、ほかの画面は `bottomBarAwareContentInsets` で空ける）、選んだタブは小さなガラスの丸と青いアイコンで示す。ぼかしは Android 12 以上だけ効く |
 | ソフト（ニューモフィズム） | 青みのある灰色の地。カードは地と同じ色 | titleLarge・titleMedium を Medium | 14 / 20 / 28 dp | カードとボトムバーを左上の光と右下の影（`softRaised`、`Modifier.dropShadow`）で押し出す。チップなどのコンテナは一段濃い色を残し、影が無くても形が分かるようにする。ボトムバーはエコーと同じ浮いたバー |
 
-どのデザインも同じ `MaterialTheme` の呼び出しで値だけを替えるため、切り替えても画面の状態（ナビゲーションの履歴、スクロール位置）は保たれる（`EchoMarkThemeTest`）。Expressive の動き（`MotionScheme`、`MaterialExpressiveTheme`）は material3 1.4 では公開されていないため、公開後にエコーへ加える。ペーパーの明朝体は端末の serif（日本語は Noto Serif CJK）を使い、フォントを同梱しない。描画例は `DesignStyleScreenshotTest`（`design_echo_*`、`design_paper_*`、`design_clear_*`、`design_soft_*`、`design_intro_library_*`、`settings_dialog_design_*`）。
+どのデザインも同じ `MaterialTheme` の呼び出しで値だけを替えるため、切り替えても画面の状態（ナビゲーションの履歴、スクロール位置）は保たれる（`EchoMarkThemeTest`）。Expressive の動き（`MotionScheme`、`MaterialExpressiveTheme`）は material3 1.4 では公開されていないため、公開後にエコーへ加える。ペーパーの明朝体は端末の serif（日本語は Noto Serif CJK）を使い、フォントを同梱しない。描画例は `DesignStyleScreenshotTest`（`design_echo_*`、`design_paper_*`、`design_clear_*`、`design_soft_*`、`design_yamabiko_*`、`design_intro_library_*`、`settings_dialog_design_*`）。
 
 各デザインの配色は、文字を載せる組み合わせ（地色と本文・補足・見出し、各コンテナと対応する文字色）がライト・ダークとも 4.5:1 以上であることを `DesignStyleContrastTest` で確かめる。
 
-クラシックのままの人には、一覧の先頭に一度だけ「新しいデザインを選べます」を出す。「デザインを選ぶ」でこのダイアログを開き、選ぶか「閉じる」で以後は出さない（`DesignIntroViewModel`）。設定からデザインを選んだ人にも以後は出さない。検索中・絞り込み中・複数選択中と、一覧が空のときは出さない。
+#### やまびこの景色（`ui/design/YamabikoScene.kt`）
+
+声が山に当たって返る「やまびこ」を、重なる山並みと、響きの輪をまとった日（ダークは月）で描く。
+
+- 敷くのはタブの最初の画面（新着・保存済み・チャット・見つける・設定）の上のバーだけ。`EchoMarkTopAppBar` に `scenic = true` を渡す。長い題名が入る詳細などの画面には敷かない。
+- バーの高さは変えない。いちばん手前の山は画面の地色で、下の中身へそのままつながる。
+- スクロールすると日・月が山の向こうへ沈む。スクロールの具合は描くときにだけ読むので、画面は作り直さない。自分から動き続けるアニメーションは入れない。
+- 日・月は題名と右のボタンの間に置く。文字の倍率が 1.15 を超えるときは、題名と重なるので描かない。
+- 色は配色のロールから作るので、ダイナミックカラーでも成り立つ。空・山のどこに重なっても、題名は 4.5:1 以上、アイコンは 3:1 以上（`DesignStyleContrastTest`）。
+
+クラシックを選んでいて案内をまだ見ていない人には、一覧の先頭に一度だけ「新しいデザインを選べます」を出す。「デザインを選ぶ」でこのダイアログを開き、選ぶか「閉じる」で以後は出さない（`DesignIntroViewModel`）。設定からデザインを選んだ人にも以後は出さない。検索中・絞り込み中・複数選択中と、一覧が空のときは出さない。
 
 ホーム画面の「再発見」ウィジェットも選んだデザインに合わせる（`RediscoverWidgetTheme`）。エコーはウィジェット全体を一覧の「今日の再発見」と同じ primaryContainer の帯にして大きな角丸の行を載せ、ペーパーは紙色の地に角の小さい行を並べてタイトルを明朝体にする。クリアは淡い灰色の地に白い行、ソフトは地色に一段濃い丸い行を並べる（ウィジェットでは影を描けないため、色の段差で区切る）。デザインを変えるとウィジェットも描き直す（`RediscoverWidgetUpdater`）。描画例は `RediscoverWidgetScreenshotTest`（`rediscover_widget_large_echo_*`・`_paper_*`・`_clear_*`・`_soft_*`）。
 
 ### アプリ全体での描き分け（`ui/design`）
 
 配色・書体・角丸（トークン）だけでは表せない部品の違いは、`ui/design` の部品にまとめ、画面はそれを通して描く。画面は「何の入れ物か」（`SurfaceRole`）と「クラシックでの色」だけを渡し、描き方は部品が決める。クラシックは渡された色・形をそのまま使うので、これまでの見た目は変わらない。
+
+やまびこは、次のほかはエコーと同じ描き方をする: カードと設定のまとまりは白（ダークは一段明るい面）、選んだチップは `primary` で塗る、追加ボタンは日・月の色（`tertiaryFixedDim`）、ボトムバーは画面の端まで付け、選んだタブは `tertiaryContainer`。
 
 | 部品 | エコー | ペーパー | クリア（iPhone 風） | ソフト（ニューモフィズム） |
 | --- | --- | --- | --- | --- |
@@ -100,7 +113,7 @@ AI のカードは `shapes.extraLarge`（28 dp）とトーナルなコンテナ�
 - 文字は地色に対して 4.5:1 以上、入力欄の枠・スイッチのオン・選んだタブのアイコンは 3:1 以上（`DesignStyleContrastTest`。部品ごとの組み合わせも確かめる）。クリアは入力欄の枠と、ダークの色付きボタンの地を、この目安に合わせて濃くしてある。
 - AI の回答はどのデザインでも吹き出しにせず、幅いっぱいで読めるようにする。
 
-新しい画面を作るときは、M3 の `Card`・`TopAppBar`・ボタン・浮いたボタン・チップ・`Switch`・`ModalBottomSheet` を直に使わず `ui/design` の部品を使う。角丸の半径を直に書かず、`MaterialTheme.shapes` か `EchoMarkDesign.roundedShape(クラシックでの半径)` を使う。どちらも `DesignSystemUsageTest` が確かめる。部品の見本は `DesignGalleryScreenshotTest`（`design_gallery_*`）で、5つのデザインを並べて見比べられる。
+新しい画面を作るときは、M3 の `Card`・`TopAppBar`・ボタン・浮いたボタン・チップ・`Switch`・`ModalBottomSheet` を直に使わず `ui/design` の部品を使う。角丸の半径を直に書かず、`MaterialTheme.shapes` か `EchoMarkDesign.roundedShape(クラシックでの半径)` を使う。どちらも `DesignSystemUsageTest` が確かめる。部品の見本は `DesignGalleryScreenshotTest`（`design_gallery_*`）で、6つのデザインを並べて見比べられる。
 
 ## コンポーネントと状態
 

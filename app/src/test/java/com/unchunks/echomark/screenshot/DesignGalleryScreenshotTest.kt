@@ -61,6 +61,9 @@ class DesignGalleryScreenshotTest {
     val screenshot = ScreenshotRule()
 
     @Test
+    fun yamabiko() = capture(DesignStyle.YAMABIKO)
+
+    @Test
     fun classic() = capture(DesignStyle.CLASSIC)
 
     @Test

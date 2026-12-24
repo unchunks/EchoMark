@@ -92,6 +92,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
  * アプリ全体の見た目(配色・文字・角丸)。明暗([ThemeMode])やダイナミックカラーとは独立して選べる。
+ * - YAMABIKO: 既定。声が山に当たって返る「やまびこ」。松の青緑と柿色の日(ダークは夜の山と月)で、上のバーに山並みを描く
  * - CLASSIC: これまでの Material 3 の標準的な見た目
  * - ECHO: Material 3 Expressive。大きな見出しと角丸で、再発見と AI 要約を目立たせる
  * - PAPER: 読書アプリ風。明朝体の見出しと紙色の背景で、色数を絞る
@@ -99,7 +100,14 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
  *   中身の上に浮かぶガラスのタブバー(リキッドグラス)
  * - SOFT: ニューモフィズム。地色と同じ面を光と影で浮かせ、やわらかな立体感を出す
  */
-enum class DesignStyle { CLASSIC, ECHO, PAPER, CLEAR, SOFT }
+enum class DesignStyle {
+    YAMABIKO, CLASSIC, ECHO, PAPER, CLEAR, SOFT;
+
+    companion object {
+        /** 選んでいない人に使うデザイン */
+        val DEFAULT = YAMABIKO
+    }
+}
 
 /** 再発見ダイジェスト通知の設定。 */
 data class RediscoverSettings(

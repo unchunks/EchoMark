@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.unchunks.echomark.domain.repository.DesignStyle
+import com.unchunks.echomark.ui.design.yamabikoScene
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,6 +40,14 @@ class DesignStyleContrastTest {
 
     /** あるデザインの部品だけが載せる組み合わせ(ui/design の描き分け) */
     private fun designPairs(style: DesignStyle, c: ColorScheme): List<Triple<Color, Color, String>> = when (style) {
+        DesignStyle.YAMABIKO -> listOf(
+            Triple(c.tertiaryFixedDim, c.onTertiaryFixed, "tertiaryFixedDim / onTertiaryFixed(追加ボタン)"),
+            Triple(c.primary, c.onPrimary, "primary / onPrimary(選んだチップ)"),
+            Triple(c.surfaceContainerLowest, c.primary, "surfaceContainerLowest / primary(白いカードの上の強調)")
+        ) + yamabikoScene(c).let { scene ->
+            // 上のバーの題名は、空・山のどこに重なっても読めること
+            (scene.ridges + scene.skyTop + scene.skyBottom).map { Triple(it, c.onSurface, "上のバーの景色 / onSurface(題名)") }
+        }
         DesignStyle.CLASSIC -> emptyList()
         DesignStyle.ECHO -> listOf(
             Triple(c.surfaceContainerHigh, c.onSurfaceVariant, "surfaceContainerHigh / onSurfaceVariant(チップ)"),
@@ -72,6 +81,19 @@ class DesignStyleContrastTest {
         Triple(c.primaryContainer, c.primary, "primaryContainer / primary(クリアのレールの選んだタブ)"),
         Triple(c.surface, c.primary, "surface / primary(ソフトの選んだもの)")
     )
+
+    /** やまびこの上のバーのアイコンは、空・山のどこに重なっても見分けられること */
+    @Test
+    fun やまびこの景色の上のアイコンのコントラスト比が3以上() {
+        listOf(false, true).forEach { dark ->
+            val c = designColorScheme(DesignStyle.YAMABIKO, dark)
+            val scene = yamabikoScene(c)
+            (scene.ridges + scene.skyTop + scene.skyBottom).forEach { color ->
+                val ratio = contrastRatio(color, c.onSurfaceVariant)
+                assertTrue("dark=$dark $color = $ratio", ratio >= 3f)
+            }
+        }
+    }
 
     /** クラシックはこれまでの配色のまま(変えない)なので、ここでは新しいデザインだけを確かめる */
     @Test
