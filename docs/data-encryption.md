@@ -14,6 +14,9 @@
 - ランダムな 32 バイトを 16 進の文字にしたものをパスフレーズにする(`DatabaseKeyStore`)。
 - パスフレーズは Android Keystore の AES-GCM の鍵(`echomark_database_key`)で暗号化し、`noBackupFilesDir/database_key.bin` に置く。
   Keystore の鍵は端末の外へ出ない。利用者の認証(生体認証など)には結び付けない(裏で動く処理も DB を使うため)。
+- SQLCipher は、接続を開くたびにパスフレーズから鍵を計算する(PBKDF2。Pixel 9a で約 0.46 秒)。起動のたびに何度も計算しないよう、
+  同じ計算を DB ごとに1回だけ行い、結果を同じ Keystore の鍵で暗号化して `noBackupFilesDir/database_key.bin.derived` に置く。
+  次からはこの鍵で開く。消えても計算し直すだけで、開けなければパスフレーズで開く。DB の中身と形式は変わらない。
 - パスフレーズはログ・例外の文言に出さない。SQL の文字列にも埋め込まない(バインドの引数で渡す)。
 
 ## 平文の DB の暗号化(初めて暗号化するとき)
