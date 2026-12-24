@@ -44,7 +44,7 @@ fun DesignBottomBar(
             shadowElevation = classicShadowElevation,
             content = content
         )
-        DesignStyle.ECHO -> Surface(modifier = modifier, color = c.surfaceContainer, content = content)
+        DesignStyle.YAMABIKO, DesignStyle.ECHO -> Surface(modifier = modifier, color = c.surfaceContainer, content = content)
         DesignStyle.PAPER -> Surface(modifier = modifier.topRule(c.outlineVariant), color = c.surface, content = content)
         DesignStyle.CLEAR -> Surface(modifier = modifier.topRule(c.outlineVariant), color = c.surfaceContainerLow, content = content)
         DesignStyle.SOFT -> Surface(modifier = modifier.topShade(dark), color = c.surface, content = content)

@@ -30,7 +30,7 @@ data class GroupPosition(val first: Boolean, val last: Boolean) {
 /**
  * 一覧の1行の入れ物(設定の行・タグやコレクションなどの管理の一覧の行)。デザインごとにまとまりを描き分ける。
  * - クラシック: 入れ物なし(これまでどおり、行を並べるだけ)
- * - エコー: トーナルな面を 2dp の隙間で区切り、まとまりの外側の角だけ大きく丸める(M3 Expressive の一覧)
+ * - やまびこ・エコー: カードと同じ色の面を 2dp の隙間で区切り、まとまりの外側の角だけ大きく丸める(M3 Expressive の一覧)
  * - ペーパー: 入れ物なし。行の間に罫線を引く
  * - クリア: 白いまとまり。外側の角だけ丸め、行の間は文字の頭からの細い区切り線(iPhone の一覧)
  * - ソフト: 1行ずつ押し出した札にする
@@ -51,14 +51,14 @@ fun GroupedRow(
     val c = MaterialTheme.colorScheme
     when (LocalDesignStyle.current) {
         DesignStyle.CLASSIC -> Box(modifier) { content() }
-        DesignStyle.ECHO -> {
+        DesignStyle.YAMABIKO, DesignStyle.ECHO -> {
             val shape = groupShape(position, outer = EchoMarkDesign.corner(20.dp), inner = 4.dp)
             Box(
                 modifier
                     .padding(horizontal = horizontalInset)
                     .padding(top = if (position.first) 0.dp else 2.dp)
                     .clip(shape)
-                    .background(c.surfaceContainer)
+                    .background(containerStyle(SurfaceRole.Card, classic = c.surfaceContainer).color)
             ) { content() }
         }
         DesignStyle.PAPER -> Column(modifier) {

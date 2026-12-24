@@ -1,11 +1,15 @@
 package com.unchunks.echomark.ui.settings
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.unchunks.echomark.domain.repository.DesignStyle
 import com.unchunks.echomark.ui.components.SectionHeader
 import com.unchunks.echomark.ui.design.GroupPosition
 import com.unchunks.echomark.ui.design.GroupedRow
+import com.unchunks.echomark.ui.theme.EchoMarkDesign
 
 /**
  * 設定の一覧の組み立て。見出し([header])で区切った行([row])のまとまり(グループ)を作り、
@@ -56,7 +60,10 @@ internal fun LazyListScope.settingsList(build: SettingsListBuilder.() -> Unit) {
                 )
                 // 設定の一覧には左右の余白(gutter)があるので、まとまりを端から離さない
                 item(key = entry.key, contentType = "settings-row") {
-                    GroupedRow(position, horizontalInset = 0.dp) { entry.content() }
+                    // やまびこは、カードなどの直後のまとまりがくっつかないように間を空ける
+                    val gap = EchoMarkDesign.style == DesignStyle.YAMABIKO &&
+                        entries.getOrNull(index - 1) is SettingsListBuilder.Standalone
+                    GroupedRow(position, Modifier.padding(top = if (gap) 8.dp else 0.dp), horizontalInset = 0.dp) { entry.content() }
                 }
             }
             is SettingsListBuilder.Standalone ->

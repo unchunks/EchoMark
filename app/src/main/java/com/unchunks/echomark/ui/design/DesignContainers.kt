@@ -67,6 +67,15 @@ fun containerStyle(role: SurfaceRole, classic: Color): ContainerStyle {
     val c = MaterialTheme.colorScheme
     return when (LocalDesignStyle.current) {
         DesignStyle.CLASSIC -> ContainerStyle(classic, border = null)
+        // 朝霧の地に白いカード(ダークは夜の地に一段明るい面)。枠線は使わない
+        DesignStyle.YAMABIKO -> ContainerStyle(
+            color = when (role) {
+                SurfaceRole.Card -> if (EchoMarkDesign.isDark) c.surfaceContainer else c.surfaceContainerLowest
+                SurfaceRole.Nested -> if (EchoMarkDesign.isDark) c.surfaceContainerHigh else c.surfaceContainerLow
+                SurfaceRole.Selected -> c.surfaceContainerHighest
+            },
+            border = null
+        )
         // トーナルな面の段差で区切る(枠線は使わない)
         DesignStyle.ECHO -> ContainerStyle(
             color = when (role) {

@@ -102,6 +102,7 @@ internal data class DesignRadii(
 
 /** [style] の角丸の段階 */
 internal fun designRadii(style: DesignStyle): DesignRadii = when (style) {
+    DesignStyle.YAMABIKO -> YamabikoRadii
     DesignStyle.CLASSIC -> ClassicRadii
     DesignStyle.ECHO -> EchoRadii
     DesignStyle.PAPER -> PaperRadii
@@ -111,6 +112,7 @@ internal fun designRadii(style: DesignStyle): DesignRadii = when (style) {
 
 /** [style] の配色。ダイナミックカラーを使わないとき。 */
 internal fun designColorScheme(style: DesignStyle, dark: Boolean): ColorScheme = when (style) {
+    DesignStyle.YAMABIKO -> if (dark) YamabikoDarkColorScheme else YamabikoLightColorScheme
     DesignStyle.CLASSIC -> if (dark) DarkColorScheme else LightColorScheme
     DesignStyle.ECHO -> if (dark) EchoDarkColorScheme else EchoLightColorScheme
     DesignStyle.PAPER -> if (dark) PaperDarkColorScheme else PaperLightColorScheme
@@ -119,6 +121,7 @@ internal fun designColorScheme(style: DesignStyle, dark: Boolean): ColorScheme =
 }
 
 internal fun designTypography(style: DesignStyle): Typography = when (style) {
+    DesignStyle.YAMABIKO -> YamabikoTypography
     DesignStyle.CLASSIC -> Typography
     DesignStyle.ECHO -> EchoTypography
     DesignStyle.PAPER -> PaperTypography
@@ -127,6 +130,7 @@ internal fun designTypography(style: DesignStyle): Typography = when (style) {
 }
 
 internal fun designShapes(style: DesignStyle): Shapes = when (style) {
+    DesignStyle.YAMABIKO -> YamabikoShapes
     DesignStyle.CLASSIC -> Shapes
     DesignStyle.ECHO -> EchoShapes
     DesignStyle.PAPER -> PaperShapes
@@ -136,6 +140,119 @@ internal fun designShapes(style: DesignStyle): Shapes = when (style) {
 
 /** クリアの選択中のタブや、ガラスの上の強調に使う「全部丸い」形(カプセル)。高さが変わっても両端が半円になる */
 val CapsuleShape: RoundedCornerShape = RoundedCornerShape(percent = 50)
+
+// ---- やまびこ: 声が山に当たって返ってくる ----
+// ライトは朝霧の地に松の青緑と柿色の朝日、ダークは夜の山と月。日・月の色(tertiaryFixedDim)は主な操作の
+// 浮いたボタンと上のバーの景色(YamabikoScene)だけに使い、ほかは落ち着いた色にして、目を引く所を1つに絞る。
+// 固定ロールは本来ライト・ダーク共通だが、日と月で色を変えるため tertiaryFixedDim だけは変える。
+
+internal val YamabikoLightColorScheme = LightColorScheme.copy(
+    primary = Color(0xFF0E5A56),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFBCE5DB),
+    onPrimaryContainer = Color(0xFF07403C),
+    inversePrimary = Color(0xFF8FD5C6),
+    secondary = Color(0xFF48625D),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFCDE4DE),
+    onSecondaryContainer = Color(0xFF1C3732),
+    tertiary = Color(0xFF8A4B00),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFFFDDB8),
+    onTertiaryContainer = Color(0xFF5C3000),
+    background = Color(0xFFEFF5F3),
+    onBackground = Color(0xFF12201F),
+    surface = Color(0xFFEFF5F3),
+    onSurface = Color(0xFF12201F),
+    surfaceVariant = Color(0xFFD8E4E0),
+    onSurfaceVariant = Color(0xFF3F4F4C),
+    surfaceTint = Color(0xFF0E5A56),
+    inverseSurface = Color(0xFF26342F),
+    inverseOnSurface = Color(0xFFECF3F0),
+    outline = Color(0xFF6A7C78),
+    outlineVariant = Color(0xFFBCCBC6),
+    surfaceBright = Color(0xFFF7FBF9),
+    surfaceDim = Color(0xFFCEDAD6),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFE9F1EE),
+    surfaceContainer = Color(0xFFE3ECE9),
+    surfaceContainerHigh = Color(0xFFDCE7E3),
+    surfaceContainerHighest = Color(0xFFD4E0DC),
+    primaryFixed = Color(0xFFBCE5DB),
+    primaryFixedDim = Color(0xFF8FD5C6),
+    onPrimaryFixed = Color(0xFF003731),
+    onPrimaryFixedVariant = Color(0xFF07403C),
+    secondaryFixed = Color(0xFFCDE4DE),
+    secondaryFixedDim = Color(0xFFAFCCC5),
+    onSecondaryFixed = Color(0xFF1B3530),
+    onSecondaryFixedVariant = Color(0xFF1C3732),
+    tertiaryFixed = Color(0xFFFFDDB8),
+    tertiaryFixedDim = Color(0xFFF5923E),
+    onTertiaryFixed = Color(0xFF351A00),
+    onTertiaryFixedVariant = Color(0xFF5C3000)
+)
+
+internal val YamabikoDarkColorScheme = DarkColorScheme.copy(
+    primary = Color(0xFF8FD5C6),
+    onPrimary = Color(0xFF003731),
+    primaryContainer = Color(0xFF12504A),
+    onPrimaryContainer = Color(0xFFBDEFE3),
+    inversePrimary = Color(0xFF0E5A56),
+    secondary = Color(0xFFAFCCC5),
+    onSecondary = Color(0xFF1B3530),
+    secondaryContainer = Color(0xFF2C4742),
+    onSecondaryContainer = Color(0xFFCFE6E0),
+    tertiary = Color(0xFFF2CB83),
+    onTertiary = Color(0xFF432C00),
+    tertiaryContainer = Color(0xFF5A4010),
+    onTertiaryContainer = Color(0xFFFFE3AE),
+    background = Color(0xFF0B1416),
+    onBackground = Color(0xFFDCE7E4),
+    surface = Color(0xFF0B1416),
+    onSurface = Color(0xFFDCE7E4),
+    surfaceVariant = Color(0xFF3A4A47),
+    onSurfaceVariant = Color(0xFFB6C7C2),
+    surfaceTint = Color(0xFF8FD5C6),
+    inverseSurface = Color(0xFFDCE7E4),
+    inverseOnSurface = Color(0xFF26342F),
+    outline = Color(0xFF82948F),
+    outlineVariant = Color(0xFF34433F),
+    surfaceBright = Color(0xFF2F3C3D),
+    surfaceDim = Color(0xFF0B1416),
+    surfaceContainerLowest = Color(0xFF070E10),
+    surfaceContainerLow = Color(0xFF101C1E),
+    surfaceContainer = Color(0xFF152325),
+    surfaceContainerHigh = Color(0xFF1D2D2F),
+    surfaceContainerHighest = Color(0xFF273839),
+    primaryFixed = Color(0xFFBCE5DB),
+    primaryFixedDim = Color(0xFF8FD5C6),
+    onPrimaryFixed = Color(0xFF003731),
+    onPrimaryFixedVariant = Color(0xFF07403C),
+    secondaryFixed = Color(0xFFCDE4DE),
+    secondaryFixedDim = Color(0xFFAFCCC5),
+    onSecondaryFixed = Color(0xFF1B3530),
+    onSecondaryFixedVariant = Color(0xFF1C3732),
+    tertiaryFixed = Color(0xFFFFDDB8),
+    tertiaryFixedDim = Color(0xFFF2D491),
+    onTertiaryFixed = Color(0xFF351A00),
+    onTertiaryFixedVariant = Color(0xFF5C3000)
+)
+
+// 見出しは太く、題名(titleLarge)は字間を少し広げて、景色の上でも一息で読めるようにする
+internal val YamabikoTypography = Typography.copy(
+    displayLarge = Typography.displayLarge.weighted(FontWeight.Bold),
+    displayMedium = Typography.displayMedium.weighted(FontWeight.Bold),
+    displaySmall = Typography.displaySmall.weighted(FontWeight.Bold),
+    headlineLarge = Typography.headlineLarge.weighted(FontWeight.Bold),
+    headlineMedium = Typography.headlineMedium.weighted(FontWeight.Bold).copy(letterSpacing = 1.sp),
+    headlineSmall = Typography.headlineSmall.weighted(FontWeight.Bold),
+    titleLarge = Typography.titleLarge.weighted(FontWeight.Bold).copy(letterSpacing = 0.5.sp),
+    titleMedium = Typography.titleMedium.weighted(FontWeight.SemiBold),
+    titleSmall = Typography.titleSmall.weighted(FontWeight.SemiBold)
+)
+
+internal val YamabikoRadii = DesignRadii(extraSmall = 6.dp, small = 10.dp, medium = 20.dp, large = 24.dp, extraLarge = 30.dp)
+internal val YamabikoShapes = YamabikoRadii.toShapes()
 
 // ---- エコー: Material 3 Expressive の考え方(大きな見出し・丸い形・トーナルな強調)を配色・文字・角丸で表す ----
 // ブランドのインディゴとティールの彩度を一段上げ、地色にわずかにインディゴを混ぜる。

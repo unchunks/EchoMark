@@ -153,6 +153,37 @@ class DesignStyleScreenshotTest {
         }
     )
 
+    /** やまびこのタブの最初の画面。上のバーに山並みを敷く */
+    @Test
+    fun inboxYamabiko() = screenshot.captureScreenLightDark(
+        "design_yamabiko_inbox", heightDp = 860, designStyle = DesignStyle.YAMABIKO
+    ) {
+        EchoMarkAppScaffold(
+            showNavigation = true,
+            selectedRoute = "inbox",
+            onNavigate = {},
+            navigation = currentAdaptiveLayout().navigation
+        ) { modifier ->
+            InboxContent(state = inboxState, actions = InboxActions(), modifier = modifier, nowMillis = now)
+        }
+    }
+
+    @Test
+    fun libraryYamabiko() = screenshot.captureScreenLightDark(
+        "design_yamabiko_library", heightDp = 860, designStyle = DesignStyle.YAMABIKO
+    ) { LibraryFrame() }
+
+    /** 文字を大きくしているときは、題名と重なる日・月を描かない */
+    @Test
+    fun libraryYamabikoLargeFont() = screenshot.captureScreenLightDark(
+        "design_yamabiko_library_large_font", heightDp = 860, fontScale = 2f, designStyle = DesignStyle.YAMABIKO
+    ) { LibraryFrame() }
+
+    @Test
+    fun settingsYamabiko() = screenshot.captureScreenLightDark(
+        "design_yamabiko_settings", heightDp = 860, designStyle = DesignStyle.YAMABIKO
+    ) { SettingsFrame(DesignStyle.YAMABIKO) }
+
     /** クリアでは、開始画面の「新着」の一覧もガラスのボトムバーの裏を通る(下のカードがバー越しに透けて見える) */
     @Test
     fun inboxClear() = screenshot.captureScreenLightDark(

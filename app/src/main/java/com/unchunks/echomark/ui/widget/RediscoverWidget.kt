@@ -83,7 +83,7 @@ class RediscoverWidget : GlanceAppWidget() {
         val entryPoint = EntryPointAccessors.fromApplication(context, RediscoverWidgetEntryPoint::class.java)
         val itemsFlow = rediscoverItems(entryPoint.bookmarkRepository())
         val dynamicColorFlow = entryPoint.appSettingsRepository().dynamicColor.catch { emit(false) }
-        val designStyleFlow = entryPoint.appSettingsRepository().designStyle.catch { emit(DesignStyle.CLASSIC) }
+        val designStyleFlow = entryPoint.appSettingsRepository().designStyle.catch { emit(DesignStyle.DEFAULT) }
         // AI 処理の進み具合(処理中・処理待ちが無ければ null)。読めなければ出さない
         val processingFlow = entryPoint.widgetProcessingSource().observe().catch { e ->
             if (e is CancellationException) throw e
@@ -174,6 +174,9 @@ internal fun RediscoverWidgetTheme(
 }
 
 private val BrandColors by lazy { ColorProviders(light = LightColorScheme, dark = DarkColorScheme) }
+private val YamabikoColors by lazy {
+    ColorProviders(light = designColorScheme(DesignStyle.YAMABIKO, dark = false), dark = designColorScheme(DesignStyle.YAMABIKO, dark = true))
+}
 private val EchoColors by lazy {
     ColorProviders(light = designColorScheme(DesignStyle.ECHO, dark = false), dark = designColorScheme(DesignStyle.ECHO, dark = true))
 }
@@ -189,6 +192,7 @@ private val SoftColors by lazy {
 }
 
 private fun designColorProviders(style: DesignStyle) = when (style) {
+    DesignStyle.YAMABIKO -> YamabikoColors
     DesignStyle.CLASSIC -> BrandColors
     DesignStyle.ECHO -> EchoColors
     DesignStyle.PAPER -> PaperColors
@@ -201,15 +205,19 @@ private val ClearRowColor = ColorProvider(day = Color(0xFFFFFFFF), night = Color
 
 /**
  * デザインごとのウィジェットの見た目。アプリの一覧の「今日の再発見」にそろえる。
- * - エコー: ウィジェット全体を primaryContainer の帯にし、その上に大きな角丸の行を浮かせる
+ * - やまびこ・エコー: ウィジェット全体を primaryContainer の帯にし、その上に大きな角丸の行を浮かせる
  * - ペーパー: 紙色の地に角の小さい行を並べ、タイトルを明朝体にする
  * - クリア: 淡い灰色(ダークは黒)の地に白い角丸の行
  * - ソフト: 地色の上に一段濃い色の丸い行(ウィジェットでは影を描けないため、色の段差で区切る)
  */
 private object WidgetDesign {
+    /** ウィジェット全体を primaryContainer の帯にするデザインか */
+    private val banded: Boolean
+        @Composable get() = LocalDesignStyle.current.let { it == DesignStyle.ECHO || it == DesignStyle.YAMABIKO }
+
     val background: ColorProvider
         @Composable get() = when (LocalDesignStyle.current) {
-            DesignStyle.ECHO -> GlanceTheme.colors.primaryContainer
+            DesignStyle.YAMABIKO, DesignStyle.ECHO -> GlanceTheme.colors.primaryContainer
             DesignStyle.PAPER, DesignStyle.CLEAR, DesignStyle.SOFT -> GlanceTheme.colors.surface
             DesignStyle.CLASSIC -> GlanceTheme.colors.widgetBackground
         }
@@ -217,27 +225,27 @@ private object WidgetDesign {
     /** 地([background])に直接載せる文字・アイコンの色 */
     val onBackground: ColorProvider
         @Composable get() =
-            if (LocalDesignStyle.current == DesignStyle.ECHO) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurface
+            if (banded) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurface
 
     val onBackgroundVariant: ColorProvider
         @Composable get() =
-            if (LocalDesignStyle.current == DesignStyle.ECHO) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurfaceVariant
+            if (banded) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurfaceVariant
 
     val accent: ColorProvider
         @Composable get() =
-            if (LocalDesignStyle.current == DesignStyle.ECHO) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.primary
+            if (banded) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.primary
 
     /** ブックマークの行の地色。ペーパーは紙の地と同じ色だと区切れないので、一段濃い紙色にする */
     val row: ColorProvider
         @Composable get() = when (LocalDesignStyle.current) {
             DesignStyle.PAPER, DesignStyle.SOFT -> GlanceTheme.colors.surfaceVariant
             DesignStyle.CLEAR -> ClearRowColor
-            DesignStyle.CLASSIC, DesignStyle.ECHO -> GlanceTheme.colors.surface
+            DesignStyle.YAMABIKO, DesignStyle.CLASSIC, DesignStyle.ECHO -> GlanceTheme.colors.surface
         }
 
     val corner: Dp
         @Composable get() = when (LocalDesignStyle.current) {
-            DesignStyle.ECHO -> 20.dp
+            DesignStyle.YAMABIKO, DesignStyle.ECHO -> 20.dp
             DesignStyle.PAPER -> 4.dp
             DesignStyle.CLASSIC, DesignStyle.CLEAR -> 12.dp
             DesignStyle.SOFT -> 16.dp

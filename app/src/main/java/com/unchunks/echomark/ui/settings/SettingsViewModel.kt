@@ -135,7 +135,7 @@ data class SettingsUiState(
     val ai: AiSummary = AiSummary(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
-    val designStyle: DesignStyle = DesignStyle.CLASSIC,
+    val designStyle: DesignStyle = DesignStyle.DEFAULT,
     val rediscover: RediscoverSettings = RediscoverSettings(),
     val processing: ProcessingSettings = ProcessingSettings(),
     /** 要約の言語と書き方(#12・#16) */

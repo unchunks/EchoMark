@@ -163,7 +163,7 @@ fun ConversationListContent(
         modifier = modifier,
         // クリアのガラスのボトムバーは中身の上に重なるので、その分を下に空ける(追加ボタン・スナックバーもバーの上に出す)
         contentWindowInsets = bottomBarAwareContentInsets(),
-        topBar = { EchoMarkTopAppBar(title = { Text("チャット", maxLines = 1, overflow = TextOverflow.Ellipsis) }) },
+        topBar = { EchoMarkTopAppBar(title = { Text("チャット", maxLines = 1, overflow = TextOverflow.Ellipsis) }, scenic = true) },
         floatingActionButton = {
             if (!isEmpty && !uiState.isLoading) {
                 EchoMarkExtendedFab(

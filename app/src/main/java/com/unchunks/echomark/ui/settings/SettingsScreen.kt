@@ -335,9 +335,9 @@ internal fun SettingsContent(
         topBar = {
             val title: @Composable () -> Unit = { Text("設定", Modifier.semantics { heading() }) }
             if (useLargeBar) {
-                EchoMarkLargeTopAppBar(title = title, scrollBehavior = scrollBehavior)
+                EchoMarkLargeTopAppBar(title = title, scrollBehavior = scrollBehavior, scenic = true)
             } else {
-                EchoMarkTopAppBar(title = title)
+                EchoMarkTopAppBar(title = title, scenic = true)
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -511,6 +511,7 @@ internal val ThemeMode.label: String
 
 internal val DesignStyle.label: String
     get() = when (this) {
+        DesignStyle.YAMABIKO -> "やまびこ"
         DesignStyle.CLASSIC -> "クラシック"
         DesignStyle.ECHO -> "エコー"
         DesignStyle.PAPER -> "ペーパー"
@@ -520,6 +521,7 @@ internal val DesignStyle.label: String
 
 internal val DesignStyle.description: String
     get() = when (this) {
+        DesignStyle.YAMABIKO -> "山並みに朝日が昇り、ダークでは月が出ます。スクロールすると山の向こうへ沈みます"
         DesignStyle.CLASSIC -> "これまでの標準的な見た目"
         DesignStyle.ECHO -> "大きな見出しと丸みのある形で、再発見を目立たせます"
         DesignStyle.PAPER -> "明朝体の見出しと紙色の背景で、読むことに集中できます"

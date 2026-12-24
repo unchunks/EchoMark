@@ -30,6 +30,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import com.unchunks.echomark.ui.design.echoRings
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -170,18 +172,25 @@ internal fun RecommendationReason.caption(): String = when (this) {
 
 /**
  * 「今日の再発見」: しばらく開いていないブックマークを横に並べる。
- * エコーのデザインでは、吹き出し形のトーナルな帯に載せて一覧の主役にする。
+ * エコーでは吹き出し形、やまびこでは響きの輪が広がるトーナルな帯に載せて、一覧の主役にする。
  */
 @Composable
 internal fun RediscoverSection(items: List<Bookmark>, nowMillis: Long, onOpen: (Long) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val emphasized = EchoMarkDesign.style == DesignStyle.ECHO
+    val yamabiko = EchoMarkDesign.style == DesignStyle.YAMABIKO
+    val emphasized = yamabiko || EchoMarkDesign.style == DesignStyle.ECHO
     val accent = if (emphasized) colors.onPrimaryContainer else colors.primary
     val supporting = if (emphasized) colors.onPrimaryContainer else colors.onSurfaceVariant
     val sectionModifier = if (emphasized) {
         Modifier
             .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)
-            .background(colors.primaryContainer, EchoBubbleShape)
+            .then(
+                if (yamabiko) {
+                    Modifier.clip(MaterialTheme.shapes.extraLarge).background(colors.primaryContainer).echoRings(colors.onPrimaryContainer)
+                } else {
+                    Modifier.background(colors.primaryContainer, EchoBubbleShape)
+                }
+            )
             .padding(bottom = 16.dp)
     } else {
         Modifier.padding(top = 4.dp, bottom = 8.dp)

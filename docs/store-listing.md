@@ -63,7 +63,7 @@
 | `background.colors` | 背景のグラデーションの色(左上から右下へ。1色なら単色) |
 | `background.rings` | 背景にアイコンと同じ波紋を薄く描くか |
 | `device.frameColor` / `device.statusBarTime` | スマートフォンの枠の色 / ステータスバーの時刻 |
-| `app.design` / `app.dark` | 画面のデザイン(`CLASSIC`・`ECHO`・`PAPER`・`CLEAR`・`SOFT`)/ ダークテーマで描くか |
+| `app.design` / `app.dark` | 画面のデザイン(`YAMABIKO`・`CLASSIC`・`ECHO`・`PAPER`・`CLEAR`・`SOFT`)/ ダークテーマで描くか |
 | `app.font` / `app.boldFont` | 枠の中のアプリの画面(とタブレットの画像)の書体。`null` なら実際のアプリと同じ端末の標準の書体。`boldFont` は太字(600 以上)に使う書体で、可変フォントなら省いてよい(太字は太字の太さで描く)。可変フォントでも `"boldFont": "Noto Sans JP Medium"` のように太さを書けば、太字をその太さで描く。太さが1つのフォントは、太字の書体を `boldFont` に書く(無ければ機械的に太らせる)。書体を直に決めている所(ペーパーの明朝など)は変わらない。**実際のアプリの書体は変わらない**ので、Play のおすすめ(実際の画面を載せる)から離れすぎないように使う |
 | `featureGraphic.title` / `featureGraphic.tagline` | フィーチャー グラフィックのアプリ名とキャッチコピー |
 | `phone[]` | スマートフォンの画像。`file`(ファイル名。Play ではこの順に並ぶ)・`screen`(画面)・`headline`・`caption`(`\n` で改行)・`scroll`(撮る前に下へスクロールする dp。省略で画面ごとの既定) |

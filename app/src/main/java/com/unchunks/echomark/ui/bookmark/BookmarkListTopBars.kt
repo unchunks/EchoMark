@@ -92,6 +92,7 @@ internal fun ListTopBar(
         // 文字が大きいときも単語の途中で折り返さず、1行に収めて省略する
         title = { Text("保存済み", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         scrollBehavior = scrollBehavior,
+        scenic = true,
         actions = {
             IconButton(onClick = onSearchClick) {
                 Icon(Icons.Outlined.Search, contentDescription = "検索")

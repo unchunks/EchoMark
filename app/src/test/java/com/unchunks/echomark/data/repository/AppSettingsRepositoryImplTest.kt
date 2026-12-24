@@ -109,23 +109,23 @@ class AppSettingsRepositoryImplTest {
     }
 
     @Test
-    fun デザインは既定がクラシックで保存したものを読み出せる() = runTest {
+    fun デザインは既定がやまびこで保存したものを読み出せる() = runTest {
         val dataStore = InMemorySettingsDataStore()
         val repository = createRepository(dataStore)
-        assertEquals(DesignStyle.CLASSIC, repository.designStyle.first())
+        assertEquals(DesignStyle.YAMABIKO, repository.designStyle.first())
 
         repository.setDesignStyle(DesignStyle.PAPER)
         assertEquals(DesignStyle.PAPER, repository.designStyle.first())
         assertEquals(DesignStyle.PAPER, createRepository(dataStore).designStyle.first())
 
-        // 知らないデザイン(古い版・新しい版で名前が変わったもの)はクラシックとして扱う
+        // 知らないデザイン(古い版・新しい版で名前が変わったもの)は既定として扱う
         dataStore.edit { it[stringPreferencesKey("design_style")] = "UNKNOWN" }
-        assertEquals(DesignStyle.CLASSIC, repository.designStyle.first())
+        assertEquals(DesignStyle.YAMABIKO, repository.designStyle.first())
 
-        // 設定の初期化でクラシックに戻る
+        // 設定の初期化で既定に戻る
         repository.setDesignStyle(DesignStyle.ECHO)
         repository.resetToDefaults()
-        assertEquals(DesignStyle.CLASSIC, repository.designStyle.first())
+        assertEquals(DesignStyle.YAMABIKO, repository.designStyle.first())
     }
 
     @Test

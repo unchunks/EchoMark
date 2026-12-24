@@ -194,7 +194,7 @@ fun EchoMarkOutlinedButton(
         // ペーパーは文字をアクセント(黄土色)にし、墨色の枠と組み合わせる
         DesignStyle.PAPER -> ButtonDefaults.outlinedButtonColors(contentColor = contentColor ?: c.primary)
         // クラシック・エコーは M3 の既定の色のまま(文字は onSurfaceVariant)
-        DesignStyle.CLASSIC, DesignStyle.ECHO ->
+        DesignStyle.YAMABIKO, DesignStyle.CLASSIC, DesignStyle.ECHO ->
             if (contentColor != null) ButtonDefaults.outlinedButtonColors(contentColor = contentColor) else ButtonDefaults.outlinedButtonColors()
     }
     // クリアとソフトは枠線を使わない(地の色と影で形を示す)。ペーパーは墨色の枠
@@ -227,6 +227,10 @@ private fun fabStyle(container: Color?, content: Color?): FabStyle {
     return when (LocalDesignStyle.current) {
         // iPhone の目立たせたいボタン: 青の地に白い文字のカプセル
         DesignStyle.CLEAR -> FabStyle(CapsuleShape, c.primary, c.onPrimary, flat = false)
+        // 主な操作は日(月)の色にして、画面の中でいちばん先に目に入るようにする
+        DesignStyle.YAMABIKO -> FabStyle(
+            null, container ?: c.tertiaryFixedDim, content ?: container?.let { contentColorFor(it) } ?: c.onTertiaryFixed, flat = false
+        )
         // 地と同じ色を押し出す(影は Material の影ではなく光と影で描く)
         DesignStyle.SOFT -> FabStyle(null, c.surface, c.primary, flat = true)
         else -> {
@@ -345,6 +349,17 @@ private fun selectableChipLook(selected: Boolean, enabled: Boolean, input: Boole
         )
         // 枠なしのトーナルな面。選ぶと一段強い面になる
         DesignStyle.ECHO -> ChipLook(defaultShape, defaultColors(containerColor = c.surfaceContainerHigh), border = null, depth = Modifier)
+        // 枠なしのトーナルな面。選ぶと松の色で塗る
+        DesignStyle.YAMABIKO -> ChipLook(
+            shape = defaultShape,
+            colors = defaultColors(
+                containerColor = c.surfaceContainerHigh,
+                selectedContainerColor = c.primary,
+                selectedContentColor = c.onPrimary
+            ),
+            border = null,
+            depth = Modifier
+        )
         // 墨の枠。選ぶと墨で塗る(判を押したように)
         DesignStyle.PAPER -> ChipLook(
             shape = defaultShape,
@@ -448,7 +463,7 @@ private fun actionChipLook(enabled: Boolean, defaultShape: Shape, defaultBorder:
     val dark = EchoMarkDesign.isDark
     return when (style) {
         DesignStyle.CLASSIC -> ActionChipLook(defaultShape, colors = null, border = defaultBorder, depth = Modifier)
-        DesignStyle.ECHO -> ActionChipLook(defaultShape, actionChipColors(c.surfaceContainerHigh), border = null, depth = Modifier)
+        DesignStyle.YAMABIKO, DesignStyle.ECHO -> ActionChipLook(defaultShape, actionChipColors(c.surfaceContainerHigh), border = null, depth = Modifier)
         DesignStyle.PAPER -> ActionChipLook(
             defaultShape,
             colors = null,
@@ -576,7 +591,7 @@ fun designSegmentColors(): SegmentedButtonColors {
     val c = MaterialTheme.colorScheme
     val defaults = SegmentedButtonDefaults
     return when (LocalDesignStyle.current) {
-        DesignStyle.CLASSIC, DesignStyle.ECHO -> defaults.colors()
+        DesignStyle.YAMABIKO, DesignStyle.CLASSIC, DesignStyle.ECHO -> defaults.colors()
         DesignStyle.PAPER -> defaults.colors(
             activeContainerColor = c.primary,
             activeContentColor = c.onPrimary,

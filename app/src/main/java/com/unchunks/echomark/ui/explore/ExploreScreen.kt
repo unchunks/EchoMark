@@ -93,7 +93,8 @@ fun ExploreScreen(actions: ExploreActions, modifier: Modifier = Modifier) {
         topBar = {
             EchoMarkTopAppBar(
                 title = { Text("見つける", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
+                scenic = true
             )
         }
     ) { innerPadding ->

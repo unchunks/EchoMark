@@ -48,7 +48,7 @@ fun userBubbleStyle(
     val c = MaterialTheme.colorScheme
     return when (LocalDesignStyle.current) {
         DesignStyle.CLASSIC -> BubbleStyle(c.primaryContainer, c.onPrimaryContainer, classicShape)
-        DesignStyle.ECHO -> BubbleStyle(
+        DesignStyle.YAMABIKO, DesignStyle.ECHO -> BubbleStyle(
             c.primaryContainer,
             c.onPrimaryContainer,
             RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 8.dp)
@@ -83,7 +83,7 @@ fun assistantAvatarStyle(): AvatarStyle {
     val c = MaterialTheme.colorScheme
     return when (LocalDesignStyle.current) {
         DesignStyle.CLASSIC -> AvatarStyle(c.secondaryContainer, c.onSecondaryContainer)
-        DesignStyle.ECHO -> AvatarStyle(c.tertiaryContainer, c.onTertiaryContainer)
+        DesignStyle.YAMABIKO, DesignStyle.ECHO -> AvatarStyle(c.tertiaryContainer, c.onTertiaryContainer)
         DesignStyle.PAPER -> AvatarStyle(Color.Transparent, c.primary, border = BorderStroke(1.dp, c.outline))
         DesignStyle.CLEAR -> AvatarStyle(c.surfaceContainerHigh, c.primary)
         DesignStyle.SOFT -> AvatarStyle(c.surface, c.primary, depth = Modifier.softRaised(CircleShape, EchoMarkDesign.isDark, depth = 3.dp))

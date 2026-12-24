@@ -45,6 +45,7 @@ sealed interface AppAction {
     data class SetDesign(val style: DesignStyle) : AppAction {
         override val label: String
             get() = "デザインを「" + when (style) {
+                DesignStyle.YAMABIKO -> "やまびこ"
                 DesignStyle.CLASSIC -> "クラシック"
                 DesignStyle.ECHO -> "エコー"
                 DesignStyle.PAPER -> "ペーパー"
