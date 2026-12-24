@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ダークモードでは夜の山の色にして、まぶしさを抑える -->
+    <color name="splash_background">#FF0B2B2A</color>
+    <!-- ウィジェット選択画面のプレビュー(既定のデザイン「やまびこ」のダーク) -->
+    <color name="widget_preview_background">#FF12504A</color>
+    <color name="widget_preview_item">#FF0B1416</color>
+    <color name="widget_preview_primary">#FF8FD5C6</color>
+    <color name="widget_preview_on_surface">#FFDCE7E4</color>
+    <color name="widget_preview_on_surface_variant">#FFB6C7C2</color>
+</resources>

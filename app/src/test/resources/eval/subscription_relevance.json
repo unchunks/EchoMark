@@ -1,0 +1,362 @@
+{
+  "topics": [
+    {
+      "topic": "retrieval augmented generation", "short": "RAG",
+      "relevant": [
+        {
+          "title": "Adaptive Chunking for Retrieval-Augmented Generation",
+          "summary": "We study how document chunk size affects answer faithfulness in RAG pipelines and propose a query-aware chunking policy."
+        },
+        {
+          "title": "When Should a Language Model Search? Learning to Retrieve on Demand",
+          "summary": "A policy that decides whether to call a retriever before generating an answer reduces hallucination on open-domain questions."
+        },
+        {
+          "title": "Grounding Long-Form Answers with Cited Passages",
+          "summary": "We combine dense passage retrieval with a generator that attaches citations to each sentence."
+        },
+        {
+          "title": "検索拡張生成における再ランキングの効果",
+          "summary": "社内文書の質問応答で、検索結果を並べ替えてから LLM に渡すと正答率が上がることを示す。"
+        },
+        {
+          "title": "Benchmarking Knowledge-Grounded QA under Noisy Contexts",
+          "summary": "We measure how irrelevant retrieved documents degrade generated answers."
+        }
+      ],
+      "near": [
+        {
+          "title": "Augmented Reality Headsets for Surgical Training",
+          "summary": "A user study of AR overlays in operating rooms."
+        },
+        {
+          "title": "Text-to-Image Generation with Fewer Diffusion Steps",
+          "summary": "We distill a diffusion model so that images are generated in four steps."
+        },
+        {
+          "title": "Data Augmentation for Speech Recognition",
+          "summary": "Noise mixing improves recognition for low-resource languages."
+        },
+        {
+          "title": "Fast Image Retrieval with Binary Hash Codes",
+          "summary": "Compact codes for finding visually similar photos."
+        }
+      ]
+    },
+    {
+      "topic": "大規模言語モデル 推論 高速化", "short": "LLM",
+      "relevant": [
+        {
+          "title": "投機的デコードで LLM の応答を2倍速くする",
+          "summary": "小さなモデルで先に単語を予測し、大きなモデルで確かめる方法を解説する。"
+        },
+        {
+          "title": "KV キャッシュの量子化によるメモリ削減",
+          "summary": "長い文脈でも GPU メモリを抑えて生成できるようにする手法。"
+        },
+        {
+          "title": "Efficient LLM Serving with Continuous Batching",
+          "summary": "Scheduling requests at token level improves GPU throughput."
+        },
+        {
+          "title": "スマートフォンで言語モデルを動かすための最適化",
+          "summary": "4ビット量子化と NPU で、1秒あたりの生成トークン数を伸ばす。"
+        },
+        {
+          "title": "Attention カーネルの最適化でスループットを改善",
+          "summary": "推論サーバーの行列計算を見直した実測の記録。"
+        }
+      ],
+      "near": [
+        {
+          "title": "大規模言語モデルの著作権をめぐる議論",
+          "summary": "学習データの扱いについて、各国の制度の違いを整理する。"
+        },
+        {
+          "title": "ChatGPT を授業で使うときの注意点",
+          "summary": "生徒に使わせる前に決めておきたいルール。"
+        },
+        {
+          "title": "データベースのクエリを高速化する10の方法",
+          "summary": "インデックスと実行計画の見方。"
+        },
+        {
+          "title": "推理小説のおすすめ 2026",
+          "summary": "名探偵が活躍する新刊を紹介。"
+        }
+      ]
+    },
+    {
+      "topic": "Kotlin Android", "short": "Kotlin",
+      "relevant": [
+        {
+          "title": "Kotlin 2.4 の新機能まとめ",
+          "summary": "コンパイラの改善と、Android 開発で役に立つ言語機能を紹介する。"
+        },
+        {
+          "title": "Jetpack Compose のリストを滑らかにする",
+          "summary": "LazyColumn の key と安定性を見直して、コマ落ちを減らした。"
+        },
+        {
+          "title": "コルーチンの Flow を ViewModel で扱う",
+          "summary": "StateFlow と SharedFlow の使い分け。"
+        },
+        {
+          "title": "Migrating a Large Android App from Java to Kotlin",
+          "summary": "Lessons learned from converting 400 modules."
+        },
+        {
+          "title": "Room のマイグレーションをテストする",
+          "summary": "スキーマの変更で利用者のデータを失わないために。"
+        }
+      ],
+      "near": [
+        {
+          "title": "Android スマートフォンのおすすめ機種",
+          "summary": "カメラと電池持ちで選ぶ、この冬の新製品。"
+        },
+        {
+          "title": "SwiftUI で作る iPhone アプリ入門",
+          "summary": "はじめてのアプリを App Store に出すまで。"
+        },
+        {
+          "title": "Android タブレットが期間限定で値下げ",
+          "summary": "人気モデルが2割引き。"
+        },
+        {
+          "title": "Spring Boot で REST API を作る",
+          "summary": "Java のサーバー側の開発入門。"
+        }
+      ]
+    },
+    {
+      "topic": "ロボット 強化学習", "short": "ロボット",
+      "relevant": [
+        {
+          "title": "四足歩行ロボットが強化学習で階段を上る",
+          "summary": "シミュレーションで学んだ方策を実機に移す。"
+        },
+        {
+          "title": "Sim-to-Real Transfer for Dexterous Manipulation",
+          "summary": "A robot hand learns in-hand rotation with domain randomization."
+        },
+        {
+          "title": "ロボットアームの把持を報酬設計なしで学習する",
+          "summary": "人の操作の例から報酬を推定する。"
+        },
+        {
+          "title": "Learning Whole-Body Control for Humanoids",
+          "summary": "Reinforcement learning enables a humanoid to carry boxes while walking."
+        },
+        {
+          "title": "オフライン強化学習による倉庫ロボットの経路",
+          "summary": "過去の走行記録だけで方策を改善する。"
+        }
+      ],
+      "near": [
+        {
+          "title": "ロボット掃除機の選び方",
+          "summary": "吸引力と水拭きの機能を比べる。"
+        },
+        {
+          "title": "強化ガラスのフィルムを貼るコツ",
+          "summary": "気泡を残さない方法。"
+        },
+        {
+          "title": "学習塾の AI 教材の導入が進む",
+          "summary": "個人に合わせた問題を出す。"
+        },
+        {
+          "title": "Reinforcement Learning for Ad Bidding",
+          "summary": "An online auction agent maximizes clicks."
+        }
+      ]
+    },
+    {
+      "topic": "宇宙 望遠鏡", "short": "宇宙",
+      "relevant": [
+        {
+          "title": "宇宙望遠鏡が最も遠い銀河を観測",
+          "summary": "赤外線の観測で、宇宙の初期の星形成に迫る。"
+        },
+        {
+          "title": "系外惑星の大気に水蒸気を発見",
+          "summary": "望遠鏡の分光観測で、惑星の大気の成分を調べた。"
+        },
+        {
+          "title": "New Telescope Survey Maps Millions of Galaxies",
+          "summary": "The survey will help measure dark energy."
+        },
+        {
+          "title": "すばる望遠鏡の新しいカメラが稼働",
+          "summary": "広い視野で暗い天体を探す。"
+        },
+        {
+          "title": "ブラックホールの影の撮影に再び成功",
+          "summary": "世界の電波望遠鏡をつないだ観測。"
+        }
+      ],
+      "near": [
+        {
+          "title": "宇宙飛行士の食事を体験できる展示",
+          "summary": "科学館で宇宙食を試食できる。"
+        },
+        {
+          "title": "ロケット打ち上げ企業が上場へ",
+          "summary": "宇宙ビジネスの資金調達が活発に。"
+        },
+        {
+          "title": "双眼鏡で楽しむ野鳥観察",
+          "summary": "初心者向けの倍率の選び方。"
+        },
+        {
+          "title": "宇宙を舞台にした映画が公開",
+          "summary": "壮大な映像が話題に。"
+        }
+      ]
+    },
+    {
+      "topic": "糖尿病 治療", "short": "糖尿病",
+      "relevant": [
+        {
+          "title": "2型糖尿病の新しい注射薬の臨床試験",
+          "summary": "週1回の投与で血糖値が下がった。"
+        },
+        {
+          "title": "Continuous Glucose Monitoring in Type 1 Diabetes",
+          "summary": "Sensor use improved glycemic control in adolescents."
+        },
+        {
+          "title": "糖尿病の患者の運動療法の効果",
+          "summary": "食後の歩行が血糖の上昇を抑える。"
+        },
+        {
+          "title": "インスリンポンプの自動調整が進む",
+          "summary": "血糖の測定値に合わせて投与量を変える。"
+        },
+        {
+          "title": "SGLT2 Inhibitors and Kidney Outcomes",
+          "summary": "A meta-analysis in patients with diabetes."
+        }
+      ],
+      "near": [
+        {
+          "title": "高血圧の新しい治療指針",
+          "summary": "目標とする血圧の値を見直した。"
+        },
+        {
+          "title": "砂糖を使わないお菓子のレシピ",
+          "summary": "甘さ控えめのケーキ。"
+        },
+        {
+          "title": "歯の治療が苦手な人へ",
+          "summary": "痛みの少ない麻酔の話。"
+        },
+        {
+          "title": "Machine Learning for Skin Cancer Detection",
+          "summary": "A classifier for dermoscopic images."
+        }
+      ]
+    },
+    {
+      "topic": "電気自動車 電池", "short": "電気自動車",
+      "relevant": [
+        {
+          "title": "全固体電池の量産に向けた新工場",
+          "summary": "電気自動車向けに、来年から試作を始める。"
+        },
+        {
+          "title": "EV の電池の劣化を抑える充電のしかた",
+          "summary": "急速充電の回数と温度の影響を調べた。"
+        },
+        {
+          "title": "Lithium Iron Phosphate Cells for Electric Vehicles",
+          "summary": "Cost and range trade-offs of LFP battery packs."
+        },
+        {
+          "title": "使用済みの車載電池を再利用する事業",
+          "summary": "家庭の蓄電池として使う。"
+        },
+        {
+          "title": "電池の交換式スタンドが都市部で拡大",
+          "summary": "数分で満充電の電池に取り替える。"
+        }
+      ],
+      "near": [
+        {
+          "title": "乾電池の正しい捨て方",
+          "summary": "自治体ごとの分別のルール。"
+        },
+        {
+          "title": "自動車保険の見直しで節約",
+          "summary": "走行距離に合わせたプラン。"
+        },
+        {
+          "title": "電気代が来月から値上がり",
+          "summary": "家庭でできる節電。"
+        },
+        {
+          "title": "クラシックカーの展示会が開催",
+          "summary": "名車が100台そろう。"
+        }
+      ]
+    },
+    {
+      "topic": "Security vulnerability", "short": "脆弱性",
+      "relevant": [
+        {
+          "title": "広く使われる圧縮ライブラリに深刻な脆弱性",
+          "summary": "細工したファイルを開くと任意のコードが実行される。更新を呼びかけ。"
+        },
+        {
+          "title": "Zero-Day Exploited in Enterprise VPN Appliances",
+          "summary": "Attackers bypass authentication; patches are available."
+        },
+        {
+          "title": "npm パッケージの乗っ取りで認証情報が流出",
+          "summary": "依存関係を悪用した供給網攻撃の経緯。"
+        },
+        {
+          "title": "Memory Safety Bugs in a Browser Engine",
+          "summary": "A use-after-free allowed sandbox escape."
+        },
+        {
+          "title": "ルーターの脆弱性を狙う攻撃が増加",
+          "summary": "古いファームウェアのままの機器が狙われている。"
+        }
+      ],
+      "near": [
+        {
+          "title": "年金の社会保障をめぐる議論",
+          "summary": "給付と負担のバランスを考える。"
+        },
+        {
+          "title": "空港の保安検査が新しくなる",
+          "summary": "液体を取り出さずに通れる。"
+        },
+        {
+          "title": "Home Security Cameras Compared",
+          "summary": "Which camera has the best night vision?"
+        },
+        {
+          "title": "ソフトウェア企業の決算まとめ",
+          "summary": "クラウド事業が好調。"
+        }
+      ]
+    }
+  ],
+  "general": [
+    {"title": "日経平均が3日続伸、防衛関連株に買い", "summary": "終値は前日より高く、年初来の高値に近づいた。短期の過熱に注意する声もある。"},
+    {"title": "証券会社から取引を止められるまでの話", "summary": "自動売買で利益を出した個人投資家が、口座が制限されるまでの経緯を振り返る。"},
+    {"title": "冬の鍋に合う白菜の選び方", "summary": "芯の切り口と葉の巻き方で、甘い白菜を見分けるこつを農家に聞いた。"},
+    {"title": "県知事選、現職が3選を決める", "summary": "投票率は前回を下回った。物価高への対策と子育て支援が争点になった。"},
+    {"title": "年末の高速道路、渋滞のピークは29日", "summary": "下りの混雑は朝の6時から始まる見込み。時間をずらした利用を呼びかけている。"},
+    {"title": "新人が3か月で辞めない職場の作り方", "summary": "最初の面談で聞くことと、任せる仕事の順番を人事の担当者が紹介する。"},
+    {"title": "人気漫画の実写映画、来年夏に公開", "summary": "主演と監督が発表された。原作の最初の5巻をもとにした物語になる。"},
+    {"title": "サッカー日本代表、強豪と引き分け", "summary": "後半の終了間際に追いついた。監督は守備の立て直しを課題に挙げた。"},
+    {"title": "賃貸の更新料は払うべきか", "summary": "契約書の書き方と、大家と話し合うときの進め方を弁護士が解説する。"},
+    {"title": "猫が夜中に走り回る理由", "summary": "獣医師によると、狩りの習性と昼間の運動不足が関係しているという。"},
+    {"title": "Remote work and the four-day week", "summary": "Companies that cut a working day report similar output and fewer resignations."},
+    {"title": "A short history of the paperback", "summary": "How cheap printing changed who could buy novels, and what they chose to read."}
+  ]
+}
