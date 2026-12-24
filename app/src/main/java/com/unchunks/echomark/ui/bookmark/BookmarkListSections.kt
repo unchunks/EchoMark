@@ -154,7 +154,8 @@ internal fun ReadNextSection(items: List<Recommendation>, onOpen: (Long) -> Unit
                     bookmark = recommendation.bookmark,
                     onClick = { onOpen(recommendation.bookmark.id) },
                     caption = recommendation.reason.caption(),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    // やまびこは、一覧のカードと同じ白(ダークは一段明るい面)にそろえる
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer.takeIf { EchoMarkDesign.style != DesignStyle.YAMABIKO }
                 )
             }
         }
