@@ -30,6 +30,7 @@ import java.security.KeyStore
  * (部品の JVM のテストでは Fake の仕組みでしか確かめられない部分。EchoMark の Room の DB と合わせて確かめるため、ここに置く)。
  * - 平文の Room の DB を暗号化し、暗号化した DB を Room で開いて中身を読める
  * - 平文の写し・写している途中のもの・平文の WAL が残らない。ファイルに平文の中身が見えない。違う鍵では読めない
+ * - 次からは計算済みの鍵(`x'…'`)で開く(SQLCipher と同じ計算ができていなければ、開けずにパスフレーズへ戻る)
  * - Keystore の鍵が失われたら、暗号化した DB を消して作り直し、平文を残さない
  *
  * 実行: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.unchunks.echomark.data.local.encryption.DatabaseEncryptionInstrumentedTest
@@ -52,6 +53,7 @@ class DatabaseEncryptionInstrumentedTest {
     private fun cleanUp() {
         main.parentFile?.listFiles()?.filter { it.name.startsWith(DB_PREFIX) }?.forEach { it.delete() }
         keyFile.delete()
+        File(keyFile.path + ".derived").delete()
         KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(KEY_ALIAS)
     }
 
@@ -92,13 +94,14 @@ class DatabaseEncryptionInstrumentedTest {
         // 違う鍵では読めない
         assertEquals(OpenCheck.NOT_READABLE, SqlCipherEngine().check(main, "wrong".toByteArray()))
 
-        // 次に開くときは、暗号化し直さずに開く
+        // 次に開くときは、暗号化し直さずに、計算済みの鍵で開く
         var again: EncryptionOutcome? = null
         val reopened = encryptedRoom(migrator()) { again = it }
         assertEquals(2, runBlocking { reopened.backupDao().getAllBookmarks().size })
         reopened.close()
         assertTrue(again.toString(), again is EncryptionOutcome.Encrypted)
         assertFalse((again as EncryptionOutcome.Encrypted).migrated)
+        assertTrue(String((again as EncryptionOutcome.Encrypted).passphrase).startsWith("x'"))
     }
 
     @Test
